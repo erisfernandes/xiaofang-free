@@ -70,16 +70,19 @@ const PT = {
   'Searching...': 'Procurando...', 'No network found.': 'Nenhuma rede encontrada.', 'Use': 'Usar', 'Clock set.': 'Hora acertada.',
   'Video restarted.': 'Vídeo reiniciado.', 'Network': 'Rede', 'Address mode': 'Endereço', 'Fixed': 'Fixo',
   'Camera address': 'Endereço da câmera', 'Network mask': 'Máscara de rede', 'Gateway': 'Gateway', 'DNS server': 'Servidor DNS',
-  'Proxy': 'Proxy', 'Remote access (SSH)': 'Acesso remoto (SSH)', 'SSH password (user root)': 'Senha do SSH (usuário root)',
+  'Proxy': 'Proxy', 'Language': 'Idioma', 'Remote access (SSH)': 'Acesso remoto (SSH)', 'SSH password (user root)': 'Senha do SSH (usuário root)',
   'Save the network and restart the camera? If the camera does not come back, remove the card, delete the NET_ lines from xiaofang/config.txt and put the card back.': 'Salvar a rede e reiniciar a câmera? Se ela não voltar, tire o cartão, apague as linhas NET_ do xiaofang/config.txt e ponha o cartão de volta.',
   'Turn on': 'Ativar', 'Keep me signed in': 'Manter conectado', 'MIT license': 'Licença MIT.', 'Version': 'Versão', 'Update': 'Atualizar', 'Choose file': 'Escolher arquivo', 'Choose the xiaofang.tar of the new version. The camera restarts.': 'Escolha o xiaofang.tar da versão nova. A câmera reinicia.', 'Updated. The camera is restarting.': 'Atualizado. A câmera está reiniciando.', 'Invalid package.': 'Pacote inválido.', 'Xiaomi firmware {1}': 'firmware Xiaomi {1}', 'Change user': 'Trocar o usuário', 'Create the SSH password': 'Criar a senha do SSH', 'Change the SSH password': 'Trocar a senha do SSH', 'SSH password': 'Senha do SSH', 'User: root': 'Usuário: root', 'Lights': 'Luzes', 'Name on the network': 'Nome na rede', 'Password set.': 'Senha definida.', 'Invalid value.': 'Valor inválido.', 'Date and time on the video': 'Data e hora no vídeo', 'Main stream': 'Fluxo principal', 'Light stream': 'Fluxo leve',
   '{1} of {2} used': '{1} de {2} usados', 'Signal {1}%': 'Sinal {1}%',
 };
-const DIC = /^pt/i.test(navigator.language) ? PT : {};
+const LANG = localStorage.getItem('xf-lang') || '';   // chosen in System, per browser; empty follows the browser
+const DIC = (LANG ? LANG === 'pt' : /^pt/i.test(navigator.language)) ? PT : {};
 const t = (s, ...v) => (DIC[s] || s).replace(/\{(\d)\}/g, (_, i) => v[i - 1]);
 const $ = id => document.getElementById(id);
 document.documentElement.lang = DIC === PT ? 'pt-BR' : 'en';
 document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+$('idioma').value = LANG;
+$('idioma').onchange = e => { e.target.value ? localStorage.setItem('xf-lang', e.target.value) : localStorage.removeItem('xf-lang'); location.reload(); };
 document.querySelectorAll('[data-dica-t]').forEach(e => { e.dataset.dica = t(e.dataset.dicaT); e.setAttribute('aria-label', e.dataset.dica); });
 // focus ring only while moving with Tab
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tecla'); });

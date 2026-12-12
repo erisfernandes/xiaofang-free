@@ -53,6 +53,10 @@ Em **Sistema**, **Atualizar**, **Escolher arquivo**, escolha o `xiaofang-free-X.
 confere o pacote, instala e reinicia. Os ajustes, a senha e o Wi-Fi continuam. O número da versão aparece em Sistema
 e no fim do menu.
 
+## Idioma
+
+A página segue o idioma do navegador (português ou inglês). Para escolher, vá em **Sistema**, **Idioma**.
+
 ## Voltar o firmware para o 3.0.3.56
 
 Só se a luz não sair do laranja da câmera e a página não abrir: o firmware é novo demais. **É o passo de risco:**
@@ -92,7 +96,7 @@ Use o mesmo usuário e senha da página (VLC, Frigate, LoganOS e outros).
 - **Wi-Fi:** procurar redes, trocar a rede e o nome da câmera.
 - **Rede:** endereço por DHCP ou fixo (endereço, máscara, gateway e DNS) e proxy.
 - **Data e hora:** fuso e servidor de hora.
-- **Sistema:** SSH, versão, atualizar, reiniciar, registro e Sobre.
+- **Sistema:** idioma, SSH, versão, atualizar, reiniciar, registro e Sobre.
 
 ### SSH
 
