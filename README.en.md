@@ -4,7 +4,7 @@
 
 <p align="center">Free firmware for the first-generation XiaoFang camera. Runs from the microSD card, no cloud, with RTSP and a new settings page.</p>
 
-<p align="center"><a href="../../releases/latest"><b>Download the latest version</b></a> · <a href="INSTALL.md">Installation guide</a> · <a href="README.md">Português</a></p>
+<p align="center"><a href="../../releases/latest"><b>Download the latest version</b></a>&nbsp;&nbsp;&nbsp;<a href="INSTALL.md">Installation guide</a>&nbsp;&nbsp;&nbsp;<a href="README.md">Português</a></p>
 
 ![Camera page: Status](docs/imagens/status-en.png)
 

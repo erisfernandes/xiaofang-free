@@ -4,7 +4,7 @@
 
 <p align="center">Firmware livre para a câmera XiaoFang de primeira geração. Roda do cartão microSD, sem a nuvem, com RTSP e uma página de ajustes nova.</p>
 
-<p align="center"><a href="../../releases/latest"><b>Baixar a versão mais recente</b></a> · <a href="LEIA-ME.md">Guia de instalação</a> · <a href="README.en.md">English</a></p>
+<p align="center"><a href="../../releases/latest"><b>Baixar a versão mais recente</b></a>&nbsp;&nbsp;&nbsp;<a href="LEIA-ME.md">Guia de instalação</a>&nbsp;&nbsp;&nbsp;<a href="README.en.md">English</a></p>
 
 ![Página da câmera: Estado](docs/imagens/status.png)
 
