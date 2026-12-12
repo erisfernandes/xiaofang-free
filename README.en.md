@@ -21,6 +21,8 @@
 
 Only the first-generation XiaoFang (iSC5, small white square box), with firmware 3.0.3.56 or older. The XiaoFang 1S, almost identical outside, does not work.
 
+With newer firmware, the camera does not run the card: downgrade to 3.0.3.56 first. The download link and the steps are in [Downgrade the firmware](INSTALL.md#downgrade-the-firmware-to-303056).
+
 ## Install
 
 1. Use a microSD card up to 32 GB, formatted as FAT32, with a single partition.
