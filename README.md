@@ -1,17 +1,56 @@
-# XiaoFang Free
+<p align="center"><img src="docs/imagens/logo.svg" width="96" alt=""></p>
 
-Firmware alternativo para a câmera XiaoFang de primeira geração (modelo iSC5, processador ARM). Roda do cartão microSD, sem a nuvem, com RTSP e uma página de ajustes nova.
+<h1 align="center">xiaofang-free</h1>
 
-**Em construção.** Ainda não há versão para baixar.
+<p align="center">Firmware livre para a câmera XiaoFang de primeira geração. Roda do cartão microSD, sem a nuvem, com RTSP e uma página de ajustes nova.</p>
+
+<p align="center"><a href="../../releases/latest"><b>Baixar a versão mais recente</b></a> · <a href="LEIA-ME.md">Guia de instalação</a></p>
+
+![Página da câmera: Estado](docs/imagens/status.png)
+
+## O que faz
+
+- Vídeo RTSP com usuário e senha: `rtsp://<endereço>/high` (1920x1080) e `/low` (960x540 ou 480x270), com áudio.
+- Página própria com login: imagem, visão noturna, luzes, Wi-Fi, rede fixa ou DHCP, proxy, fuso e servidor de hora.
+- Atualização pela página com o arquivo `.tar` da release.
+- SSH opcional, desligado de fábrica.
+- Não grava nada na memória da câmera: sem o cartão, ela volta ao normal.
 
 ## Para qual câmera serve
 
-Só a XiaoFang de primeira geração, com firmware 3.0.3.56 ou anterior. A XiaoFang 1S, quase igual por fora, não serve.
+Só a XiaoFang de primeira geração (iSC5, caixinha quadrada branca), com firmware 3.0.3.56 ou anterior. A XiaoFang 1S, quase igual por fora, não serve.
 
-## Créditos
+## Instalar
 
-Baseado no estudo do [fang-hacks](https://github.com/samtap/fang-hacks). Este projeto não é ligado à Xiaomi, e o firmware original dela não está aqui.
+1. Use um cartão microSD de até 32 GB, formatado em FAT32, com uma partição só.
+2. Baixe o `xiaofang-free-X.Y.Z.zip` da [release mais recente](../../releases/latest) e copie o conteúdo para a raiz do cartão.
+3. Preencha o `wifi.txt` com o nome e a senha da rede de 2,4 GHz.
+4. Ponha o cartão na câmera e ligue. Com a luz azul fixa, abra `http://<endereço>` e crie o usuário e a senha.
+
+O passo a passo completo, com as luzes, a volta do firmware e os problemas comuns, está no [LEIA-ME](LEIA-ME.md). Para NVR e Frigate, veja [docs/NVR-E-FRIGATE.md](docs/NVR-E-FRIGATE.md).
+
+## Telas
+
+| Imagem | Wi-Fi | Sistema |
+|---|---|---|
+| ![Imagem](docs/imagens/imagem.png) | ![Wi-Fi](docs/imagens/wifi.png) | ![Sistema](docs/imagens/sistema.png) |
+
+<p align="center"><img src="docs/imagens/status-celular.png" width="260" alt="Página da câmera no celular"></p>
+
+## Segurança
+
+O Linux da câmera é antigo e não dá para trocar. Ponha a câmera numa rede separada, bloqueie a saída dela para a internet e nunca abra porta da câmera para fora. Para relatar uma falha, veja [SECURITY.md](SECURITY.md).
+
+## Montar a partir do código
+
+No Linux (ou no WSL), com o compilador ARM da Bootlin (armv5-eabi, uClibc):
+
+```
+bash tools/montar.sh
+```
+
+O zip e o tar saem em `dist/`.
 
 ## Licença
 
-MIT
+MIT. Este projeto não é ligado à Xiaomi, e o firmware original dela não está aqui.
