@@ -101,7 +101,7 @@ state_json() {
   mb=$(sed -n 's/^Buffers: *\([0-9]*\).*/\1/p' /proc/meminfo); mc=$(sed -n 's/^Cached: *\([0-9]*\).*/\1/p' /proc/meminfo)
   mu=$(( ${mt:-0} - ${mf:-0} - ${mb:-0} - ${mc:-0} ))
   set -- x "$c_total" "$c_used"
-  printf '{"auth":true,"version":"1.3.0","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"cpu":%s,"mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
+  printf '{"auth":true,"version":"1.3.1","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"cpu":%s,"mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
     "$(je "$(get USER)")" "$(je "$(get HOSTNAME)")" $video "$(cat $RUN/ir 2>/dev/null)" "$(cat $RUN/led 2>/dev/null)" "$ip" "$(je "$ssid")" "${sig:-}" \
     "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$cpu" "${mt:-0}" "$mu" "$(cat $RUN/md_last 2>/dev/null)" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
     "$(je "$(sed -n 's/^model=//p' /etc/miio/device.conf 2>/dev/null)")" "$(je "$(sed -n 's/^ISA_VERSION=//p' /etc/os-release 2>/dev/null)")"
