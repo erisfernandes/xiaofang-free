@@ -111,3 +111,11 @@ for i in 1 2 3 4 5 6 7 8; do
 ' >/dev/null & wait
   grep -q '^TZ=<-03>3$' $XF/config.txt && grep -q "^REC_FROM=$i$" $XF/config.txt && grep -q '^NTP=pool.ntp.org$' $XF/config.txt || { echo "FALHOU: chave perdida na rodada $i"; cat $XF/config.txt; exit 1; }
 done; echo "ok: nenhuma chave perdida"
+echo "== dias a manter e espaco livre"
+req POST set 'REC_DAYS=7
+REC_FREE=20
+' | tail -n 1 | grep -q '"REC_DAYS":"7","REC_FREE":"20"' && echo "ok: retencao gravada" || { echo "FALHOU: retencao"; exit 1; }
+for b in 'REC_DAYS=8' 'REC_DAYS=-1' 'REC_FREE=50' 'REC_FREE=0'; do
+  req POST set "$b
+" | tail -n 1 | grep -q 'Invalid' || { echo "FALHOU: aceitou $b"; exit 1; }
+done; echo "ok: retencao ruim recusada"

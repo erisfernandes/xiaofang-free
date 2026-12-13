@@ -105,8 +105,9 @@ funcionam junto com a gravação no cartão.
 
 Em **Gravação**, escolha quando gravar: **Sempre**, **Por horário** (das X às Y, também cruzando a meia-noite) ou
 **Com movimento** (até 30 segundos depois do último). **Qualidade** Alta grava em 1920x1080, Baixa na resolução do
-vídeo leve. A câmera grava pedaços MP4 de 5 minutos na pasta `recordings` do cartão e apaga os mais antigos quando
-sobra menos de 10% livre. A lista da página baixa cada pedaço. A gravação é só de imagem, sem som. Um pedaço que
+vídeo leve. A câmera grava pedaços MP4 de 5 minutos na pasta `recordings` do cartão. Em **Manter**, escolha por
+quantos dias guardar (ou até encher o cartão); em **Deixar livre**, quanto do cartão fica vazio. Passado isso, ela
+apaga os mais antigos. A lista da página baixa cada pedaço. A gravação é só de imagem, sem som. Um pedaço que
 estava sendo gravado numa queda de energia se perde; os anteriores ficam.
 
 ## Ajustes da página

@@ -13,7 +13,7 @@
 - Vídeo RTSP com usuário e senha: `rtsp://<endereço>/high` (1920x1080) e `/low` (960x540 ou 480x270), com áudio.
 - Página própria com login: imagem, visão noturna, luzes, Wi-Fi, rede fixa ou DHCP, proxy, fuso e servidor de hora.
 - Aviso de movimento pelo detector do chip, para um ntfy na rede de casa e para um webhook do Home Assistant.
-- Gravação no cartão em MP4 de 5 minutos: sempre, por horário ou com movimento, apagando as mais antigas.
+- Gravação no cartão em MP4 de 5 minutos: sempre, por horário ou com movimento, com dias a manter e espaço livre escolhidos na página.
 - Funciona com Frigate, Home Assistant e outros gravadores pelo RTSP, junto com a gravação no cartão.
 - Atualização pela página com o arquivo `.tar` da release.
 - Página em português e inglês, com a escolha em Sistema.

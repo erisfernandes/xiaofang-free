@@ -104,8 +104,9 @@ and work alongside recording to the card.
 
 In **Recording**, pick when to record: **Always**, **By schedule** (from X to Y, also across midnight) or
 **On motion** (until 30 seconds after the last one). **Quality** High records at 1920x1080, Low at the light
-stream's size. The camera writes 5-minute MP4 pieces to the card's `recordings` folder and removes the oldest when
-less than 10% is free. The page's list downloads each piece. Recording is video only, without sound. A piece being
+stream's size. The camera writes 5-minute MP4 pieces to the card's `recordings` folder. In **Keep**, pick how many
+days to hold them (or until the card fills); in **Leave free**, how much of the card stays empty. Past that, it
+removes the oldest. The page's list downloads each piece. Recording is video only, without sound. A piece being
 written during a power cut is lost; the earlier ones stay.
 
 ## Page settings
