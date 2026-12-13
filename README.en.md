@@ -30,7 +30,7 @@ With newer firmware, the camera does not run the card: downgrade to 3.0.3.56 fir
 
 1. Use a microSD card up to 32 GB, formatted as FAT32, with a single partition.
 2. Download `xiaofang-free-X.Y.Z.zip` from the [latest release](../../releases/latest) and copy its contents to the root of the card.
-3. Fill in `wifi.txt` with the name and password of the 2.4 GHz network.
+3. Fill in `wifi.txt` with the name and password of the 2.4 GHz network. In `IP=`, optional, put the address the camera should use (for example `192.168.1.50`): then you already know where to open the page. Empty, the router picks one.
 4. Put the card in the camera and plug it in. With a steady blue light, open `http://<address>` and create the user and password.
 
 The full step by step, with the lights, the firmware downgrade and common problems, is in [INSTALL.md](INSTALL.md).

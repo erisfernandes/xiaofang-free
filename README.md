@@ -30,7 +30,7 @@ Com firmware mais novo, a câmera não roda o cartão: volte antes para o 3.0.3.
 
 1. Use um cartão microSD de até 32 GB, formatado em FAT32, com uma partição só.
 2. Baixe o `xiaofang-free-X.Y.Z.zip` da [release mais recente](../../releases/latest) e copie o conteúdo para a raiz do cartão.
-3. Preencha o `wifi.txt` com o nome e a senha da rede de 2,4 GHz.
+3. Preencha o `wifi.txt` com o nome e a senha da rede de 2,4 GHz. Em `IP=`, opcional, ponha o endereço que a câmera deve usar (por exemplo `192.168.1.50`): assim você já sabe onde abrir a página. Vazio, o roteador escolhe.
 4. Ponha o cartão na câmera e ligue. Com a luz azul fixa, abra `http://<endereço>` e crie o usuário e a senha.
 
 O passo a passo completo, com as luzes, a volta do firmware e os problemas comuns, está no [LEIA-ME](LEIA-ME.md). Para NVR e Frigate, veja [docs/NVR-E-FRIGATE.md](docs/NVR-E-FRIGATE.md).
