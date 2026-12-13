@@ -23,9 +23,9 @@ ir_night() { echo 0x0 > /proc/isp/filter/saturation; gpio_ms1 -n 2 -m 1 -v 0; gp
 led_init() { [ -d $G/gpio4 ] || echo 4 > $G/export 2>/dev/null; echo out > $G/gpio4/direction 2>/dev/null; }
 led() { # $1 = blue | orange | off
   case $1 in
-    blue)   gpio_led -n 3 -m 1 -v 0; echo 0 > $G/gpio4/value ;;   # old color off first: both on reads as white
-    orange) echo 1 > $G/gpio4/value; gpio_led -n 3 -m 1 -v 1 ;;
-    *)      echo 1 > $G/gpio4/value; gpio_led -n 3 -m 1 -v 0 ;;
+    blue)   gpio_led -n 3 -m 1 -v 0; echo 0 > $G/gpio4/value 2>/dev/null ;;   # old color off first: both on reads as white
+    orange) echo 1 > $G/gpio4/value 2>/dev/null; gpio_led -n 3 -m 1 -v 1 ;;
+    *)      echo 1 > $G/gpio4/value 2>/dev/null; gpio_led -n 3 -m 1 -v 0 ;;
   esac
 }
 # a fixed address is set before Wi-Fi joins: also require the access point, or blue lies (12/12/2026)

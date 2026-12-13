@@ -89,6 +89,26 @@ Na página, em Estado, estão os dois endereços para copiar:
 
 Use o mesmo usuário e senha da página (VLC, Frigate, LoganOS e outros).
 
+## Aviso de movimento
+
+Em **Movimento**, ligue **Detectar movimento**, escolha a sensibilidade e ponha em **Enviar para** o endereço de um
+tópico do [ntfy](https://ntfy.sh) na rede de casa, por exemplo `http://192.168.1.3/camera`. A câmera não tem HTTPS:
+o ntfy.sh na internet não funciona daqui, só um ntfy instalado num computador da casa. Depois de um aviso, ela espera
+1 minuto antes do próximo. **Aviso de teste** manda um aviso na hora.
+
+Para o Home Assistant, crie uma automação com o gatilho **Webhook**, marque o método GET e ponha o endereço dela em
+**Home Assistant**, por exemplo `http://192.168.1.3:8123/api/webhook/camera-sala`. Os dois avisos podem ficar ligados
+juntos. Para gravar no servidor (Frigate e outros NVR), veja `docs/NVR-E-FRIGATE.md`: eles puxam o vídeo da câmera e
+funcionam junto com a gravação no cartão.
+
+## Gravação no cartão
+
+Em **Gravação**, escolha quando gravar: **Sempre**, **Por horário** (das X às Y, também cruzando a meia-noite) ou
+**Com movimento** (até 30 segundos depois do último). **Qualidade** Alta grava em 1920x1080, Baixa na resolução do
+vídeo leve. A câmera grava pedaços MP4 de 5 minutos na pasta `recordings` do cartão e apaga os mais antigos quando
+sobra menos de 10% livre. A lista da página baixa cada pedaço. A gravação é só de imagem, sem som. Um pedaço que
+estava sendo gravado numa queda de energia se perde; os anteriores ficam.
+
 ## Ajustes da página
 
 - **Imagem:** brilho, contraste, saturação, nitidez, espelhar, virar e data e hora no vídeo.

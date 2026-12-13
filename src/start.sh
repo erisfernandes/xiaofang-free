@@ -1,5 +1,5 @@
 #!/bin/sh
-# xiaofang-free services. Usage: start.sh all | video | image | osd | clock | lights | ssh | web [port]
+# xiaofang-free services. Usage: start.sh all | video | image | osd | clock | lights | motion | rec | ssh | web [port]
 # The system clock runs in local time: the chip draws it on the video as is and has no time zone setting.
 XF=$(cd "$(dirname "$0")" && pwd)
 CONF=$XF/config.txt
@@ -56,7 +56,20 @@ pkill_clock() { [ -f $RUN/clock.pid ] && kill $(cat $RUN/clock.pid) 2>/dev/null;
 
 lights() {
   for p in $(ps | grep '[i]r-led.sh' | sed 's/^ *\([0-9]*\).*/\1/'); do kill $p; done
-  ( CONF=$CONF sh $XF/ir-led.sh </dev/null >>$RUN/log 2>&1 & )
+  # its stderr is only "write error: busy" while the stock app still holds the light pins: it filled the log
+  ( CONF=$CONF sh $XF/ir-led.sh </dev/null >>$RUN/log 2>/dev/null & )
+}
+
+motion() { # md.sh watches the chip's motion counter; off by default
+  for p in $(ps | grep '[m]d.sh' | sed 's/^ *\([0-9]*\).*/\1/'); do kill $p; done
+  [ "$(get MD)" = 1 ] || [ "$(get REC)" = motion ] || { [ -w /proc/isp/md/enable ] && echo 0 > /proc/isp/md/enable; return; }
+  ( CONF=$CONF sh $XF/md.sh </dev/null >/dev/null 2>&1 & )
+}
+
+rec() { # rec.sh decides when the video server records to the card; off by default
+  for p in $(ps | grep '[r]ec.sh' | sed 's/^ *\([0-9]*\).*/\1/'); do kill $p; done
+  rm -f $RUN/rec
+  case $(get REC) in always|schedule|motion) ( CONF=$CONF sh $XF/rec.sh </dev/null >/dev/null 2>&1 & ) ;; esac
 }
 
 ssh() { # dropbear (MIT) on port 22, user root, password set on the page; off by default
@@ -86,8 +99,8 @@ web() { # boa from the stock firmware with our page. This boa only reads /tmp/bo
 }
 
 case "$1" in
-  all) clock; image; osd; lights; video; ssh; web ;;
-  video|image|osd|clock|lights|ssh) $1 ;;
+  all) clock; image; osd; lights; video; motion; rec; ssh; web ;;
+  video|image|osd|clock|lights|motion|rec|ssh) $1 ;;
   web) web "$2" ;;
-  *) echo "usage: start.sh all | video | image | osd | clock | lights | ssh | web [port]"; exit 2 ;;
+  *) echo "usage: start.sh all | video | image | osd | clock | lights | motion | rec | ssh | web [port]"; exit 2 ;;
 esac

@@ -18,7 +18,7 @@ $T-gcc -static -Os -std=gnu99 -Wall -Wextra -Wno-unused-parameter -o $P/bin/vide
 $T-gcc -static -Os -std=gnu99 -Wall -o $P/bin/settz $X/src/settz.c
 $T-strip $P/bin/video $P/bin/settz
 cp ~/xf-db/dropbearmulti $P/bin/
-cp $X/src/start.sh $X/src/ir-led.sh $X/src/osd-font.bin $P/
+cp $X/src/start.sh $X/src/ir-led.sh $X/src/md.sh $X/src/rec.sh $X/src/osd-font.bin $P/
 cp -r $X/www $P/
 cp $X/src/snx_autorun.sh $W/card/
 printf 'SSID=\r\nPASSWORD=\r\nIP=\r\n' > $W/card/wifi.txt   # Windows line ends: opens right in Notepad; the camera strips \r

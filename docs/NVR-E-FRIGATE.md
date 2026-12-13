@@ -11,7 +11,8 @@ O que a câmera entrega, conferido no código do servidor de vídeo (`src/video.
 | Vídeo | H.264, 30 quadros por segundo, quadro-chave a cada segundo |
 | Áudio | G.711 A-law (PCMA), 8 kHz, mono |
 | Conexões ao mesmo tempo | Até 8 |
-| ONVIF, foto avulsa (JPEG), movimento | Não tem |
+| ONVIF, foto avulsa (JPEG) | Não tem |
+| Movimento | Aviso por ntfy na rede de casa (página, Movimento). O NVR não recebe esse evento |
 
 ## O que o NVR precisa aceitar
 
@@ -72,6 +73,6 @@ Fora de casa, use uma VPN (por exemplo, Tailscale ou WireGuard). Nunca abra port
 - O fluxo principal usa cerca de 2,4 Mbit/s, e o leve, cerca de 0,7 Mbit/s. A qualidade se ajusta sozinha quando há
   muito movimento.
 - Cliente lento (Wi-Fi fraco) pula quadros até o próximo quadro-chave, sem travar os outros.
-- A câmera não tem detecção de movimento própria: quem detecta é o NVR.
+- O aviso de movimento da câmera vai só para o ntfy. Para gravar por movimento, o NVR detecta pelo vídeo.
 - No VLC, o atraso padrão é de 1 segundo de espera. Para ver mais perto do tempo real: **Ferramentas, Preferências,
   Entrada/Codecs, Cache da rede** em 300 ms.

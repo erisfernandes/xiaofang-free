@@ -88,6 +88,26 @@ On the page, in Status, are the two addresses to copy:
 
 Use the same user and password as the page (VLC, Frigate and others).
 
+## Motion notice
+
+In **Motion**, turn on **Motion detection**, pick the sensitivity and put in **Send to** the address of an
+[ntfy](https://ntfy.sh) topic on the home network, for example `http://192.168.1.3/camera`. The camera has no HTTPS:
+ntfy.sh on the internet does not work from it, only an ntfy installed on a computer at home. After a notice, it waits
+1 minute before the next one. **Test notice** sends one right away.
+
+For Home Assistant, create an automation with the **Webhook** trigger, allow the GET method and put its address in
+**Home Assistant**, for example `http://192.168.1.3:8123/api/webhook/camera-room`. Both notices can be on together.
+To record on a server (Frigate and other NVRs), see `docs/NVR-E-FRIGATE.md`: they pull the video from the camera
+and work alongside recording to the card.
+
+## Recording to the card
+
+In **Recording**, pick when to record: **Always**, **By schedule** (from X to Y, also across midnight) or
+**On motion** (until 30 seconds after the last one). **Quality** High records at 1920x1080, Low at the light
+stream's size. The camera writes 5-minute MP4 pieces to the card's `recordings` folder and removes the oldest when
+less than 10% is free. The page's list downloads each piece. Recording is video only, without sound. A piece being
+written during a power cut is lost; the earlier ones stay.
+
 ## Page settings
 
 - **Image:** brightness, contrast, saturation, sharpness, mirror, flip and date and time on the video.

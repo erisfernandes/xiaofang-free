@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>xiaofang-free</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="xf-v" content="?v=dev">
 <link rel="stylesheet" href="app.css?v=dev">
 <script src="app.js?v=dev" defer></script>
 </head>
@@ -16,6 +17,9 @@
   <symbol id="i-night" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+  <symbol id="i-motion" viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-7 3 2v5M6 11l3-3 4 1 3 3 2-1"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   <symbol id="i-system" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
@@ -71,6 +75,8 @@
     <button class="cat" data-p="status" aria-current="page"><svg class="i"><use href="#i-status"/></svg><span data-t="Status"></span></button>
     <button class="cat" data-p="imagem"><svg class="i"><use href="#i-image"/></svg><span data-t="Image"></span></button>
     <button class="cat" data-p="noite"><svg class="i"><use href="#i-night"/></svg><span data-t="Lights"></span></button>
+    <button class="cat" data-p="movimento"><svg class="i"><use href="#i-motion"/></svg><span data-t="Motion"></span></button>
+    <button class="cat" data-p="gravacao"><svg class="i"><use href="#i-rec"/></svg><span data-t="Recording"></span></button>
     <button class="cat" data-p="video"><svg class="i"><use href="#i-video"/></svg><span data-t="Video"></span></button>
     <button class="cat" data-p="wifi"><svg class="i"><use href="#i-wifi"/></svg><span data-t="Wi-Fi"></span></button>
     <button class="cat" data-p="hora"><svg class="i"><use href="#i-time"/></svg><span data-t="Date and time"></span></button>
@@ -90,6 +96,8 @@
           <div class="linha"><span class="rot" data-t="Camera time"></span><span class="val" id="s-hora"></span></div>
           <div class="linha"><span class="rot" data-t="Running for"></span><span class="val" id="s-ligada"></span></div>
           <div class="linha"><span class="rot" data-t="Memory card"></span><span class="val" id="s-cartao"></span></div>
+          <div class="linha"><span class="rot" data-t="Processor"></span><span class="val" id="s-cpu"></span></div>
+          <div class="linha"><span class="rot" data-t="Memory"></span><span class="val" id="s-mem"></span></div>
         </div>
       </div>
       <div class="painel">
@@ -118,6 +126,36 @@
           <select class="campo curto" data-k="IR_MODE"><option value="auto" data-t="Automatic"></option><option value="on" data-t="On"></option><option value="off" data-t="Off"></option></select></div>
         <div class="linha"><span class="rot" data-t="Status light"></span>
           <select class="campo curto" data-k="LED_MODE"><option value="auto" data-t="Automatic"></option><option value="blue" data-t="Blue"></option><option value="orange" data-t="Orange"></option><option value="off" data-t="Off"></option></select></div>
+      </div>
+    </section>
+
+    <section class="pagina" id="p-movimento">
+      <div class="topo"><h1 data-t="Motion"></h1></div>
+      <div class="painel">
+        <div class="linha"><span class="rot" data-t="Motion detection"></span><button class="chave" role="switch" data-k="MD" type="button"></button></div>
+        <div class="linha"><span class="rot" data-t="Sensitivity"></span>
+          <select class="campo curto" data-k="MD_LEVEL"><option value="medium" data-t="Medium"></option><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
+        <label class="linha"><span class="rot com-info"><span data-t="Send to"></span><button class="info" type="button" data-dica-t="An ntfy topic on the home network, over HTTP">i</button></span><input class="campo curto" id="m-url" maxlength="140" inputmode="url" placeholder="http://192.168.1.3/camera"></label>
+        <label class="linha"><span class="rot com-info"><span>Home Assistant</span><button class="info" type="button" data-dica-t="Webhook of an automation, over HTTP">i</button></span><input class="campo curto" id="m-ha" maxlength="160" inputmode="url" placeholder="http://192.168.1.3:8123/api/webhook/camera"></label>
+        <div class="linha"><span class="rot" data-t="Test notice"></span><button class="botao calmo" data-acao="mdtest" type="button" data-t="Send"></button></div>
+        <div class="linha"><span class="rot" data-t="Last motion"></span><span class="val" id="m-ultimo"></span></div>
+      </div>
+    </section>
+
+    <section class="pagina" id="p-gravacao">
+      <div class="topo"><h1 data-t="Recording"></h1><button class="mini" id="g-atualizar" data-dica-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+      <div class="painel">
+        <div class="linha"><span class="rot" data-t="Record"></span>
+          <select class="campo curto" data-k="REC"><option value="off" data-t="Off"></option><option value="always" data-t="Always"></option><option value="schedule" data-t="By schedule"></option><option value="motion" data-t="On motion"></option></select></div>
+        <div class="linha" id="g-de" hidden><span class="rot" data-t="From"></span><select class="campo curto hora" data-k="REC_FROM"></select></div>
+        <div class="linha" id="g-ate" hidden><span class="rot" data-t="Until"></span><select class="campo curto hora" data-k="REC_TO"></select></div>
+        <div class="linha"><span class="rot" data-t="Quality"></span>
+          <select class="campo curto" data-k="REC_Q"><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
+        <div class="linha"><span class="rot" data-t="Free on the card"></span><span class="val" id="g-livre"></span></div>
+      </div>
+      <div class="painel">
+        <div class="cab"><h2 data-t="Recordings"></h2></div>
+        <div id="g-lista"></div>
       </div>
     </section>
 
@@ -201,6 +239,7 @@
   </main>
 </div>
 <div class="status" id="aviso" role="status" aria-live="polite"></div>
+<dialog id="atualizando" class="atualizando"><img src="logo.svg" alt=""><strong id="atu-txt"></strong><div class="progresso" id="atu-barra"><span></span></div><span class="fraco" id="atu-pct"></span><span class="atu-msg" id="atu-msg"></span><button class="botao calmo" id="atu-fechar" type="button" data-t="Close" hidden></button></dialog>
 <dialog id="modal-senha"><form class="modal" id="form-senha">
   <h2 data-t="Change password"></h2>
   <label><span data-t="Current password"></span><input class="campo" id="s-atual" type="password" required autocomplete="current-password" maxlength="64"></label>

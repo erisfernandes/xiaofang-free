@@ -2,6 +2,8 @@
    and each one is served over RTSP: rtsp://<camera>/high and rtsp://<camera>/low (RTP over TCP).
    Usage: video [-p port] [-a user:ha1] [-l width height] [-g mic gain 0-100]
    Audio from the microphone goes as a second track (G.711 A-law, 8 kHz) when /dev/snd/pcmC0D0c opens.
+   Recording: while /tmp/xf/rec holds "high|low <folder>" (written by rec.sh), that stream goes to the card in
+   MP4 pieces of 5 minutes, each starting on a key frame.
    With -a, RTSP requires Digest authentication. ha1 is md5(user:xiaofang-free:password), so the password itself is never stored. The video path was measured on the device:
    see docs/ESTUDO-FANG-HACKS.md. */
 #include <errno.h>
@@ -21,7 +23,9 @@
 #include <unistd.h>
 #include <linux/videodev2.h>
 #include <sound/asound.h>
+#include <time.h>
 #include "md5.h"
+#include "mp4.h"
 
 /* ---------- Sonix V4L2 ---------- */
 struct sbuf { /* Sonix v4l2_buffer: 24 bytes longer than the standard one */
@@ -411,6 +415,39 @@ static void rate_control(struct stream *s, int n) {
   s->bytes = s->frames = 0;
 }
 
+/* ---------- Recording ---------- */
+static struct mp4 rec; static int rec_stream = -1, rec_failed; static char rec_dir[100];
+
+static volatile sig_atomic_t stopping;
+static void on_term(int sig) { stopping = 1; }   /* start.sh restarts the video on most settings: keep the piece */
+
+static void rec_check(void) { /* once a second: what rec.sh asks for */
+  char line[128] = "", q[8] = "", dir[100] = ""; int want = -1;
+  FILE *f = fopen("/tmp/xf/rec", "r");
+  if (f) { if (fgets(line, sizeof line, f) && sscanf(line, "%7s %99s", q, dir) == 2) want = !strcmp(q, "low"); fclose(f); }
+  if (want != rec_stream || strcmp(dir, rec_dir)) {
+    if (rec.f && !mp4_close(&rec)) fprintf(stderr, "recording: could not finish the piece\n");
+    rec_stream = want; snprintf(rec_dir, sizeof rec_dir, "%s", dir); rec_failed = 0;
+  }
+}
+
+static void rec_frame(struct stream *s, const unsigned char *d, const int *start, const int *end, int q, unsigned ts, int key) {
+  if (rec_stream != s - st) return;
+  if (rec.f && key && (mp4_length(&rec) >= 300u * 90000u || mp4_full(&rec)) && !mp4_close(&rec))
+    fprintf(stderr, "recording: could not finish the piece\n");
+  if (!rec.f && key) {
+    char name[160]; time_t now = syscall(13, 0); struct tm tm; gmtime_r(&now, &tm);   /* the clock runs in local time */
+    snprintf(name, sizeof name, "%s/%04d-%02d-%02d_%02d-%02d-%02d.mp4", rec_dir, tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+    if (!mp4_open(&rec, name, s->w, s->h)) { if (!rec_failed++) fprintf(stderr, "recording: cannot write %s\n", name); return; }
+    rec_failed = 0;
+    memcpy(rec.sps, s->sps, s->nsps); rec.nsps = s->nsps; memcpy(rec.pps, s->pps, s->npps); rec.npps = s->npps;
+  }
+  if (!rec.f) return;
+  for (int k = 0; k < q; k++) if (end[k] > start[k]) mp4_nal(&rec, d + start[k], end[k] - start[k]);
+  mp4_frame_end(&rec, ts, key);
+  if (ferror(rec.f)) { fprintf(stderr, "recording: card write failed\n"); mp4_close(&rec); }
+}
+
 static void publish(struct stream *s, const unsigned char *d, int n, unsigned ts) {
   int key = 0, start[64], end[64], q = 0;
   rate_control(s, n);
@@ -429,6 +466,7 @@ static void publish(struct stream *s, const unsigned char *d, int n, unsigned ts
     if (t == 8 && m <= (int)sizeof s->pps) { memcpy(s->pps, nal, m); s->npps = m; }
     if (t == 5) key = 1;
   }
+  rec_frame(s, d, start, end, q, ts, key);
   if (key) for (int k = 0; k < MAXCLIENTS; k++) if (cl[k].fd >= 0 && cl[k].stream == s - st) cl[k].wait_key = 0;
   for (int k = 0; k < q; k++) {
     int m = end[k] - start[k];
@@ -472,6 +510,7 @@ int main(int argc, char **argv) {
     else { fprintf(stderr, "usage: video [-p port] [-a user:ha1] [-l width height] [-g mic gain 0-100]\n"); return 2; }
   }
   signal(SIGPIPE, SIG_IGN);
+  signal(SIGTERM, on_term);
   for (int k = 0; k < MAXCLIENTS; k++) cl[k].fd = -1;
   for (int i = 0; i < 2; i++) random_bytes(&st[i].ssrc, 4);
 
@@ -496,6 +535,7 @@ int main(int argc, char **argv) {
     pf[0].fd = srv; pf[1].fd = sensor; pf[2].fd = pcm; /* poll skips a negative fd */
     for (int k = 0; k < MAXCLIENTS; k++) if (cl[k].fd >= 0) { who[n - 3] = k; pf[n++].fd = cl[k].fd; }
     for (int i = 0; i < n; i++) { pf[i].events = POLLIN; pf[i].revents = 0; }
+    if (stopping) { if (rec.f) mp4_close(&rec); return 0; }
     if (poll_old(pf, n) < 0) { if (errno == EINTR) continue; die("poll"); }
     if (pf[0].revents) {
       int c = accept(srv, 0, 0);
@@ -526,6 +566,7 @@ int main(int argc, char **argv) {
       xioctl(st[i].fd, S_QBUF, &ob, "QBUF input");
     }
     unsigned ts = now90k(); frame++;
+    if (frame % 30 == 0) rec_check();
     for (int i = 0; i < 2; i++) {
       struct sbuf hb = buf(CAP, V4L2_MEMORY_MMAP, 0);
       xioctl(st[i].fd, S_DQBUF, &hb, "DQBUF h264");

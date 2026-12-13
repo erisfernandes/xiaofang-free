@@ -26,10 +26,22 @@ up() { cut -d. -f1 /proc/uptime; }   # seconds since start: steady while the wal
 # ---------- session ----------
 # Nonces and 12 h sessions live in memory and count in uptime, so the clock jump after a restart can't expire them.
 # "Keep me signed in" sessions live on the card and need the wall clock; before it is set they stay in memory.
-new_nonce() { n=$(rnd); echo "$n $(($(up) + 300))" > $RUN/nonce; echo "$n"; }
-take_nonce() { # prints the nonce if still valid and burns it
-  { read n exp < $RUN/nonce; } 2>/dev/null; rm -f $RUN/nonce
-  [ -n "$n" ] && [ "$exp" -gt "$(up)" ] && echo "$n"
+# The last 8 nonces stay valid: each refused request hands out one, and after a restart the page sends several at once,
+# so keeping only the newest made the right password fail 2 or 3 times (13/12/2026).
+new_nonce() {
+  n=$(rnd); t=$(up)
+  { [ -f $RUN/nonce ] && while read k e; do case $e in ''|*[!0-9]*) continue ;; esac; [ "$e" -gt "$t" ] && echo "$k $e"; done < $RUN/nonce; echo "$n $((t + 300))"; } | tail -n 8 > $RUN/nonce.new
+  mv $RUN/nonce.new $RUN/nonce; echo "$n"
+}
+proof_ok() { # $1 proof = md5(HA1:nonce) for one valid nonce; that nonce is burned
+  [ -f $RUN/nonce ] && [ -n "$1" ] || return 1
+  t=$(up); h=$(get HA1); hit=
+  while read k e; do
+    case $e in ''|*[!0-9]*) continue ;; esac
+    [ "$e" -gt "$t" ] && [ -z "$hit" ] && [ "$1" = "$(md5 "$h:$k")" ] && hit=$k
+  done < $RUN/nonce
+  [ -n "$hit" ] || return 1
+  grep -v "^$hit " $RUN/nonce > $RUN/nonce.new; mv $RUN/nonce.new $RUN/nonce
 }
 valid_in() { # $1 file, $2 clock now: the token's expiry is ahead
   [ -f "$1" ] || return 1
@@ -53,7 +65,7 @@ deny() { sleep 1; out "401 Unauthorized" "{\"auth\":false,\"setup\":$( [ -n "$(g
 
 # ---------- request ----------
 ACT=${QUERY_STRING%%&*}
-case "$ACT" in state|nonce|scan|log|login|setup|logout|set|time|password|action|update) ;; *) fail "unknown" ;; esac
+case "$ACT" in state|nonce|scan|log|login|setup|logout|set|time|password|action|update|recs|rec) ;; *) fail "unknown" ;; esac
 if [ "$REQUEST_METHOD" = POST ]; then
   [ "$HTTP_X_XF" = 1 ] || fail "forbidden"   # a form on another site cannot send this header
   case "$CONTENT_LENGTH" in ''|*[!0-9]*) fail "length" ;; esac
@@ -75,14 +87,22 @@ state_json() {
   set -- $(df -k 2>/dev/null | grep " ${XF%/*}\$" | tail -n 1)
   while [ $# -gt 0 ]; do case $1 in *[!0-9]*) shift ;; *) break ;; esac; done
   case "$1$2" in ''|*[!0-9]*) set -- 0 0 ;; esac   # never a word in the JSON: it broke the page on a new card
-  set -- x "$1" "$2"
+  c_total=$1 c_used=$2
   video=false; pidof video >/dev/null && video=true
-  printf '{"auth":true,"version":"1.0.0","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
+  # processor in use since the last look (the first look after starting: since start); memory used without the caches
+  set -- $(sed -n 's/^cpu  *//p' /proc/stat | head -n 1); tot=0; for v in "$@"; do tot=$((tot + v)); done; idle=$(($4 + ${5:-0}))
+  { read ptot pidle < $RUN/cpu; } 2>/dev/null; echo "$tot $idle" > $RUN/cpu
+  dt=$((tot - ${ptot:-0})); di=$((idle - ${pidle:-0})); cpu=0; [ $dt -gt 0 ] && cpu=$(( (dt - di) * 100 / dt ))
+  mt=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo); mf=$(sed -n 's/^MemFree: *\([0-9]*\).*/\1/p' /proc/meminfo)
+  mb=$(sed -n 's/^Buffers: *\([0-9]*\).*/\1/p' /proc/meminfo); mc=$(sed -n 's/^Cached: *\([0-9]*\).*/\1/p' /proc/meminfo)
+  mu=$(( ${mt:-0} - ${mf:-0} - ${mb:-0} - ${mc:-0} ))
+  set -- x "$c_total" "$c_used"
+  printf '{"auth":true,"version":"1.2.1","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"cpu":%s,"mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
     "$(je "$(get USER)")" "$(je "$(get HOSTNAME)")" $video "$(cat $RUN/ir 2>/dev/null)" "$(cat $RUN/led 2>/dev/null)" "$ip" "$(je "$ssid")" "${sig:-}" \
-    "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
+    "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$cpu" "${mt:-0}" "$mu" "$(cat $RUN/md_last 2>/dev/null)" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
     "$(je "$(sed -n 's/^model=//p' /etc/miio/device.conf 2>/dev/null)")" "$(je "$(sed -n 's/^ISA_VERSION=//p' /etc/os-release 2>/dev/null)")"
   first=1
-  for k in IR_MODE LED_MODE LOW BRIGHTNESS CONTRAST SATURATION SHARPNESS MIRROR FLIP OSD TZ NTP WIFI_SSID HOSTNAME SSH NET_MODE NET_IP NET_MASK NET_GW NET_DNS PROXY; do
+  for k in IR_MODE LED_MODE LOW BRIGHTNESS CONTRAST SATURATION SHARPNESS MIRROR FLIP OSD TZ NTP WIFI_SSID HOSTNAME SSH NET_MODE NET_IP NET_MASK NET_GW NET_DNS PROXY MD MD_LEVEL MD_URL MD_HA REC REC_Q REC_FROM REC_TO; do
     v=$(get $k)
     case $k in BRIGHTNESS|CONTRAST|SATURATION|SHARPNESS) [ -n "$v" ] || { r=$(cat /proc/isp/filter/$(echo $k | tr A-Z a-z) 2>/dev/null) && [ -n "$r" ] && v=$(printf '%d' "$r"); } ;; esac
     [ -n "$v" ] || continue
@@ -113,6 +133,14 @@ valid() { # valid KEY VALUE
     NET_MODE) ok "$2" '^(dhcp|manual)$' ;;
     NET_IP|NET_MASK) ip4 "$2" ;;
     NET_GW|NET_DNS) [ -z "$2" ] || ip4 "$2" ;;
+    MD) ok "$2" '^[01]$' ;;
+    MD_LEVEL) ok "$2" '^(high|medium|low)$' ;;
+    MD_LANG) ok "$2" '^(pt|en)$' ;;
+    MD_URL) ok "$2" '^(http://[A-Za-z0-9.-]{1,64}(:[0-9]{1,5})?/[A-Za-z0-9_-]{1,64})?$' ;;   # ntfy topic over plain HTTP: the camera has no HTTPS
+    MD_HA) ok "$2" '^(http://[A-Za-z0-9.-]{1,64}(:[0-9]{1,5})?/api/webhook/[A-Za-z0-9_-]{1,80})?$' ;;   # Home Assistant webhook, plain HTTP
+    REC) ok "$2" '^(off|always|schedule|motion)$' ;;
+    REC_Q) ok "$2" '^(high|low)$' ;;
+    REC_FROM|REC_TO) ok "$2" '^([0-9]|1[0-9]|2[0-3])$' ;;
     PROXY) ok "$2" '^((https?://)?[A-Za-z0-9.-]{1,64}:[0-9]{1,5})?$' ;;
     *) return 1 ;;
   esac
@@ -131,8 +159,8 @@ case "$ACT" in
     $XF/start.sh video >/dev/null 2>&1 &
     start_session; out "200 OK" '{"ok":true}' "$COOKIE" ;;
   login)
-    n=$(take_nonce); u=$(field user); p=$(field proof)
-    [ -n "$n" ] && [ "$u" = "$(get USER)" ] && [ -n "$(get HA1)" ] && [ "$p" = "$(md5 "$(get HA1):$n")" ] || deny
+    u=$(field user); p=$(field proof)
+    [ "$u" = "$(get USER)" ] && [ -n "$(get HA1)" ] && proof_ok "$p" || deny
     start_session; out "200 OK" '{"ok":true}' "$COOKIE" ;;
   logout)
     session && for f in $RUN/sessions $XF/sessions; do [ -f $f ] && sed -i "/^$tok /d" $f; done
@@ -143,7 +171,7 @@ session || deny
 case "$ACT" in
   nonce) out "200 OK" "{\"nonce\":\"$(new_nonce)\"}" ;;
   set)
-    keys=$(printf '%s\n' "$BODY" | sed -n 's/^\([A-Z_]*\)=.*/\1/p')
+    keys=$(printf '%s\n' "$BODY" | sed -n 's/^\([A-Z_]*\)=.*/\1/p' | tr '\n' ' ')   # one line: the case tests below look for " KEY "
     [ -n "$keys" ] || fail "Invalid value."
     for k in $keys; do valid "$k" "$(field $k)" || fail "Invalid value."; done
     video=; image=
@@ -156,6 +184,8 @@ case "$ACT" in
     case " $keys " in *" OSD "*) $XF/start.sh osd >/dev/null 2>&1 ;; esac
     case " $keys " in *" TZ "*|*" NTP "*) $XF/start.sh clock >/dev/null 2>&1 ;; esac
     case " $keys " in *" SSH "*|*" SSH_HASH "*) $XF/start.sh ssh >/dev/null 2>&1 ;; esac
+    case " $keys " in *" MD "*|*" REC "*) $XF/start.sh motion >/dev/null 2>&1 ;; esac
+    case " $keys " in *" REC "*) $XF/start.sh rec >/dev/null 2>&1 ;; esac
     [ -n "$video" ] && $XF/start.sh video >/dev/null 2>&1 &
     out "200 OK" "$(state_json)" ;;
   time)
@@ -163,8 +193,8 @@ case "$ACT" in
     TZ=UTC0 date -s "$v" >/dev/null 2>&1 || fail "Invalid value."
     out "200 OK" "$(state_json)" ;;
   password)
-    n=$(take_nonce); u=$(field user); h=$(field ha1); p=$(field proof)
-    [ -n "$n" ] && [ "$p" = "$(md5 "$(get HA1):$n")" ] || out "403 Forbidden" '{"error":"Wrong user or password."}'
+    u=$(field user); h=$(field ha1); p=$(field proof)
+    proof_ok "$p" || out "403 Forbidden" '{"error":"Wrong user or password."}'
     ok "$u" '^[A-Za-z0-9._-]{1,32}$' && ok "$h" '^[0-9a-f]{32}$' || fail "Invalid value."
     put USER "$u"; put HA1 "$h"
     $XF/start.sh video >/dev/null 2>&1 &
@@ -185,6 +215,7 @@ case "$ACT" in
     case "$(field do)" in
       video) $XF/start.sh video >/dev/null 2>&1 & out "200 OK" '{"ok":true}' ;;
       reboot) ( sleep 2; sync; reboot ) >/dev/null 2>&1 & out "200 OK" '{"ok":true}' ;;
+      mdtest) sh $XF/md.sh test && out "200 OK" '{"ok":true}' || fail "The notice did not go out." ;;
       *) fail "Invalid value." ;;
     esac ;;
   scan)
@@ -200,5 +231,17 @@ case "$ACT" in
         esac
       done; }
     printf ']}\n'; exit 0 ;;
+  recs) # the pieces on the card, newest first (rec.sh); free is in KB
+    d=${XF%/*}/recordings
+    set -- $(df -k "${XF%/*}" 2>/dev/null | tail -n 1)
+    printf 'Status: 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n{"free":%s,"recs":[' "${4:-0}"
+    ls -r "$d" 2>/dev/null | grep -E '^[0-9_-]{19}\.mp4$' | head -n 300 | { first=1
+      while read f; do [ $first = 1 ] || printf ','; first=0; printf '{"n":"%s","s":%s}' "$f" "$(wc -c < "$d/$f")"; done; }
+    printf ']}\n'; exit 0 ;;
+  rec) # one piece, to download or play; the name is checked so nothing outside the folder is read
+    f=${QUERY_STRING#rec&f=}; d=${XF%/*}/recordings
+    ok "$f" '^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.mp4$' && [ -f "$d/$f" ] || fail "Invalid value."
+    printf 'Status: 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: %s\r\nContent-Disposition: attachment; filename="%s"\r\nCache-Control: no-store\r\n\r\n' "$(wc -c < "$d/$f")" "$f"
+    cat "$d/$f"; exit 0 ;;
   log) out "200 OK" "{\"log\":\"$(tail -n 80 $RUN/log 2>/dev/null | sed 's/\\/\\\\/g; s/"/\\"/g; s/[[:cntrl:]]//g' | sed ':a;N;$!ba;s/\n/\\n/g')\"}" ;;
 esac

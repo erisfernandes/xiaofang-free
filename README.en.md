@@ -12,6 +12,9 @@
 
 - RTSP video with user and password: `rtsp://<address>/high` (1920x1080) and `/low` (960x540 or 480x270), with audio.
 - Its own page with login: image, night vision, lights, Wi-Fi, fixed or DHCP network, proxy, time zone and time server.
+- Motion notice from the chip's detector, to an ntfy on the home network and to a Home Assistant webhook.
+- Recording to the card in 5-minute MP4 pieces: always, by schedule or on motion, removing the oldest.
+- Works with Frigate, Home Assistant and other recorders over RTSP, alongside recording to the card.
 - Updates from the page with the release `.tar` file.
 - Page in English and Portuguese, chosen in System.
 - Optional SSH, off by default.
@@ -37,6 +40,10 @@ The full step by step, with the lights, the firmware downgrade and common proble
 | Image | Wi-Fi | System |
 |---|---|---|
 | ![Image](docs/imagens/imagem-en.png) | ![Wi-Fi](docs/imagens/wifi-en.png) | ![System](docs/imagens/sistema-en.png) |
+
+| Motion | Recording |
+|---|---|
+| ![Motion](docs/imagens/movimento-en.png) | ![Recording](docs/imagens/gravacao-en.png) |
 
 ## Security
 

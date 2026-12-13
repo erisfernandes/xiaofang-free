@@ -2,7 +2,9 @@
 /* xiaofang-free settings page. Talks to cgi-bin/api. The password never travels in clear:
    the page sends md5(user:xiaofang-free:password) once when it is set, and a one-time proof to sign in. */
 
-const VERSION = '1.0.0';
+const VERSION = '1.2.1';
+// a page kept by the browser from an older version with this newer code: fetch the page again, once (13/12/2026)
+if (document.querySelector('meta[name="xf-v"]')?.content !== '?v=' + VERSION && location.search !== '?v=' + VERSION) location.replace('?v=' + VERSION);
 const REALM = 'xiaofang-free';
 
 // ---------- MD5 (RFC 1321) ----------
@@ -51,7 +53,7 @@ const PT = {
   'User': 'Usuário', 'Password': 'Senha', 'Repeat the password': 'Repita a senha', 'Sign in': 'Entrar', 'Create': 'Criar', 'Sign out': 'Sair',
   'Status': 'Estado', 'Image': 'Imagem', 'Night vision and lights': 'Visão noturna e luzes', 'Video': 'Vídeo', 'Wi-Fi': 'Wi-Fi',
   'Date and time': 'Data e hora', 'System': 'Sistema', 'Refresh': 'Atualizar', 'Night vision': 'Visão noturna', 'Light': 'Luz',
-  'Address': 'Endereço', 'Camera time': 'Hora da câmera', 'Running for': 'Ligada há', 'Memory card': 'Cartão de memória',
+  'Address': 'Endereço', 'Camera time': 'Hora da câmera', 'Running for': 'Ligada há', 'Memory card': 'Cartão de memória', 'Recording': 'Gravação', 'Record': 'Gravar', 'Always': 'Sempre', 'By schedule': 'Por horário', 'On motion': 'Com movimento', 'From': 'Das', 'Until': 'Até', 'Quality': 'Qualidade', 'Free on the card': 'Livre no cartão', 'Recordings': 'Gravações', 'Download': 'Baixar', 'Motion': 'Movimento', 'Motion detection': 'Detectar movimento', 'Sensitivity': 'Sensibilidade', 'Medium': 'Média', 'High': 'Alta', 'Low': 'Baixa', 'Send to': 'Enviar para', 'An ntfy topic on the home network, over HTTP': 'Um tópico do ntfy na rede de casa, por HTTP', 'Test notice': 'Aviso de teste', 'Webhook of an automation, over HTTP': 'Webhook de uma automação, por HTTP', 'Send': 'Enviar', 'Last motion': 'Último movimento', 'None yet': 'Nenhum ainda', 'Notice sent.': 'Aviso enviado.', 'The notice did not go out.': 'O aviso não saiu.', 'Processor': 'Processador', 'Memory': 'Memória', '{1}% in use': '{1}% em uso',
   'Video addresses': 'Endereços do vídeo', 'Brightness': 'Brilho', 'Contrast': 'Contraste', 'Saturation': 'Saturação', 'Sharpness': 'Nitidez',
   'Mirror': 'Espelhar', 'Upside down': 'De cabeça para baixo', 'Automatic': 'Automático', 'On': 'Ligada', 'Off': 'Desligada',
   'Status light': 'Luz de estado', 'Automatic: orange while connecting, blue on Wi-Fi.': 'Automático: laranja enquanto conecta, azul no Wi-Fi.',
@@ -70,7 +72,7 @@ const PT = {
   'Searching...': 'Procurando...', 'No network found.': 'Nenhuma rede encontrada.', 'Use': 'Usar', 'Clock set.': 'Hora acertada.',
   'Video restarted.': 'Vídeo reiniciado.', 'Network': 'Rede', 'Address mode': 'Endereço', 'Fixed': 'Fixo',
   'Camera address': 'Endereço da câmera', 'Network mask': 'Máscara de rede', 'Gateway': 'Gateway', 'DNS server': 'Servidor DNS',
-  'Proxy': 'Proxy', 'Language': 'Idioma', 'Remote access (SSH)': 'Acesso remoto (SSH)', 'SSH password (user root)': 'Senha do SSH (usuário root)',
+  'Proxy': 'Proxy', 'Language': 'Idioma', 'Sending the update': 'Enviando a atualização', 'Installing': 'Instalando', 'Restarting the camera': 'Reiniciando a câmera', 'Close': 'Fechar', 'Package installed.': 'Pacote instalado.', 'Updated': 'Atualizado', 'Version {1}': 'Versão {1}', 'Waiting for the camera...': 'Esperando a câmera...', 'The camera took too long. Reloading the page.': 'A câmera demorou. Recarregando a página.', 'Update failed': 'A atualização falhou', 'Remote access (SSH)': 'Acesso remoto (SSH)', 'SSH password (user root)': 'Senha do SSH (usuário root)',
   'Save the network and restart the camera? If the camera does not come back, remove the card, delete the NET_ lines from xiaofang/config.txt and put the card back.': 'Salvar a rede e reiniciar a câmera? Se ela não voltar, tire o cartão, apague as linhas NET_ do xiaofang/config.txt e ponha o cartão de volta.',
   'Turn on': 'Ativar', 'Keep me signed in': 'Manter conectado', 'MIT license': 'Licença MIT.', 'Version': 'Versão', 'Update': 'Atualizar', 'Choose file': 'Escolher arquivo', 'Choose the xiaofang.tar of the new version. The camera restarts.': 'Escolha o xiaofang.tar da versão nova. A câmera reinicia.', 'Updated. The camera is restarting.': 'Atualizado. A câmera está reiniciando.', 'Invalid package.': 'Pacote inválido.', 'Xiaomi firmware {1}': 'firmware Xiaomi {1}', 'Change user': 'Trocar o usuário', 'Create the SSH password': 'Criar a senha do SSH', 'Change the SSH password': 'Trocar a senha do SSH', 'SSH password': 'Senha do SSH', 'User: root': 'Usuário: root', 'Lights': 'Luzes', 'Name on the network': 'Nome na rede', 'Password set.': 'Senha definida.', 'Invalid value.': 'Valor inválido.', 'Date and time on the video': 'Data e hora no vídeo', 'Main stream': 'Fluxo principal', 'Light stream': 'Fluxo leve',
   '{1} of {2} used': '{1} de {2} usados', 'Signal {1}%': 'Sinal {1}%',
@@ -182,6 +184,7 @@ document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   b.setAttribute('aria-current', 'page');
   document.querySelectorAll('.pagina').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
   if (b.dataset.p === 'sistema') lerLog();
+  if (b.dataset.p === 'gravacao') lerGravacoes();
   abrirMenu(false);
 });
 function abrirMenu(sim) { $('menu').classList.toggle('aberto', sim); $('abre-menu').setAttribute('aria-expanded', sim); }
@@ -207,6 +210,9 @@ function mostrar(j) {
   $('s-hora').textContent = $('h-agora').textContent = j.time || '';
   $('s-ligada').textContent = duracao(j.uptime || 0);
   $('s-cartao').textContent = j.card_total ? t('{1} of {2} used', tamanho(j.card_used), tamanho(j.card_total)) : '';
+  $('m-url').value = j.cfg.MD_URL || ''; $('m-ha').value = j.cfg.MD_HA || ''; $('m-ultimo').textContent = j.md_last || t('None yet');
+  $('s-cpu').textContent = j.cpu == null ? '' : t('{1}% in use', j.cpu);
+  $('s-mem').textContent = j.mem_total ? t('{1} of {2} used', tamanho(j.mem_used), tamanho(j.mem_total)) : '';
   const box = $('enderecos'); box.replaceChildren();
   [['Main stream', 'high', '1920x1080'], ['Light stream', 'low', j.cfg.LOW || '960x540']].forEach(([nome, p, res]) => {
     const url = 'rtsp://' + location.hostname + '/' + p, c = document.createElement('div'), s = document.createElement('span'), code = document.createElement('code'), b = document.createElement('button');
@@ -224,7 +230,7 @@ function mostrar(j) {
   const tz = j.cfg.TZ || 'UTC0';   // a zone written by hand in config.txt still shows
   if (![...$('h-tz').options].some(o => o.value === tz)) $('h-tz').append(new Option(tz, tz));
   $('h-tz').value = tz;
-  document.querySelectorAll('select.campo').forEach(s => s.atualizar?.()); $('h-ntp').value = j.cfg.NTP || '';
+  document.querySelectorAll('select.campo').forEach(s => s.atualizar?.()); horario(); $('h-ntp').value = j.cfg.NTP || '';
   $('sobre-ver').textContent = VERSION;
   $('sobre-cam').textContent = [MODELOS[j.model] || j.model, j.stock && t('Xiaomi firmware {1}', j.stock)].filter(Boolean).join(' - ');
   if (document.activeElement !== $('s-user') && !$('modal-usuario').open) $('s-user').value = j.user || '';   // never over what is being typed
@@ -233,8 +239,16 @@ function mostrar(j) {
   modoRede();
 }
 function modoRede() { const fixo = $('n-modo').value === 'manual'; document.querySelectorAll('.so-fixo').forEach(l => { l.hidden = !fixo; }); $('n-NET_IP').required = $('n-NET_MASK').required = fixo; }
-function carregar() { return api('state').then(j => j.auth && mostrar(j)).catch(e => { if (e.message) { if ($('splash')) mostrarEntrar({}); falha(e); } }); }   // no answer on opening: the sign-in screen, never a stuck splash
-$('atualizar').onclick = carregar;
+// right after a restart the camera can miss the first answers: try again quietly before showing an error
+async function carregar(vez = 0) {
+  try { const j = await api('state'); if (j.auth) mostrar(j); }
+  catch (e) {
+    if (!e.message) return;
+    if (vez < 4) { await new Promise(r => setTimeout(r, 3000)); return carregar(vez + 1); }
+    if ($('splash')) mostrarEntrar({}); falha(e);   // no answer on opening: the sign-in screen, never a stuck splash
+  }
+}
+$('atualizar').onclick = () => carregar();
 
 function pintar(f) { f.nextElementSibling.value = f.value; f.style.setProperty('--p', f.value / f.max * 100); }
 const salvar = obj => api('set', obj).then(j => { aviso(t('Saved.')); mostrar(j); }).catch(e => { falha(e); carregar(); });
@@ -245,7 +259,8 @@ document.querySelectorAll('.faixa').forEach(f => {
 document.querySelectorAll('.chave').forEach(c => c.onclick = () => {
   const v = c.getAttribute('aria-checked') === 'true' ? '0' : '1';
   if (c.dataset.k === 'SSH' && v === '1' && !estado.ssh_pass) { senhaSsh(true); return; }   // first time: create the password, then it turns on
-  c.setAttribute('aria-checked', v === '1'); salvar({ [c.dataset.k]: v });
+  c.setAttribute('aria-checked', v === '1');
+  salvar(c.dataset.k === 'MD' ? { MD: v, MD_LANG: DIC === PT ? 'pt' : 'en' } : { [c.dataset.k]: v });   // the notice goes out in the page's language
 });
 document.querySelectorAll('select[data-k]:not([data-junto])').forEach(s => s.onchange = () => salvar({ [s.dataset.k]: s.value }));
 
@@ -298,7 +313,9 @@ $('form-ssh').onsubmit = async ev => {
   if ($('ssh-pass').value !== $('ssh-pass2').value) { aviso(t('The passwords are different.'), true); return; }
   const sal = [...crypto.getRandomValues(new Uint8Array(8))].map(x => './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[x & 63]).join('');
   const o = { SSH_HASH: md5crypt($('ssh-pass').value, sal) }; if (ev.target.dataset.ligar) o.SSH = '1';
+  const bt = $('ssh-ok'); bt.disabled = true; bt.classList.add('carregando');   // the first start makes the host key: several seconds
   try { const j = await api('set', o); fecharSsh(); aviso(t('Password set.')); mostrar(j); } catch (e) { falha(e); }
+  finally { bt.disabled = false; bt.classList.remove('carregando'); }
 };
 
 // date and time: fixed offsets in POSIX form (the sign is inverted in POSIX)
@@ -307,9 +324,12 @@ for (let h = -12; h <= 14; h++) {
   const o = document.createElement('option'), hh = String(Math.abs(h)).padStart(2, '0'), s = h < 0 ? '-' : '+';
   o.value = h === 0 ? 'UTC0' : `<${s}${hh}>${-h}`; o.textContent = h === 0 ? 'UTC' : `UTC${s}${hh}:00`; $('h-tz').append(o);
 }
+document.querySelectorAll('select.hora').forEach(s => { for (let h = 0; h < 24; h++) s.add(new Option(String(h).padStart(2, '0') + ':00', h)); });
 document.querySelectorAll('select.campo').forEach(escolha);
 $('h-tz').onchange = () => salvar({ TZ: $('h-tz').value });
 $('h-ntp').onchange = () => salvar({ NTP: $('h-ntp').value.trim() });
+$('m-ha').onchange = () => salvar({ MD_HA: $('m-ha').value.trim() });
+$('m-url').onchange = () => salvar({ MD_URL: $('m-url').value.trim().replace(/\/+$/, ''), MD_LANG: DIC === PT ? 'pt' : 'en' });
 $('h-pc').onclick = () => api('time', { local: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ') }).then(j => { aviso(t('Clock set.')); mostrar(j); }).catch(falha);
 
 // password
@@ -340,15 +360,39 @@ const MODELOS = { 'isa.camera.isc5': 'XiaoFang iSC5' };
 $('arquivo').onchange = async () => {
   const f = $('arquivo').files[0]; $('arquivo').value = '';
   if (!f) return;
-  const bt = $('atualizar-fw'); bt.classList.add('carregando');
+  const passo = (txt, pct) => {   // pct: number = real progress, null = no end known
+    $('atu-txt').textContent = txt; $('atu-barra').classList.toggle('sem-fim', pct == null);
+    $('atu-barra').style.setProperty('--p', pct ?? 0); $('atu-pct').textContent = pct == null ? '' : pct + '%';
+  };
+  const msg = (txt, ruim) => { $('atu-msg').textContent = txt; $('atu-msg').classList.toggle('ruim', !!ruim); };
+  msg(''); $('atu-fechar').hidden = true; passo(t('Sending the update'), 0); $('atualizando').showModal();
   try {
-    const r = await fetch('cgi-bin/api?update', { method: 'POST', headers: { 'X-XF': '1' }, credentials: 'same-origin', body: f });
-    const j = await r.json().catch(() => ({ error: 'The camera did not answer.' }));   // broken answer: an error, never a stuck page
-    if (!r.ok || j.error) throw new Error(j.error ? t(j.error) : t('The camera did not answer.'));
-    aviso(t('Updated. The camera is restarting.'));
-    setTimeout(() => location.reload(), 60000);
-  } catch (e) { falha(e); bt.classList.remove('carregando'); }
+    // XMLHttpRequest: fetch has no upload progress
+    const j = await new Promise((ok, erro) => {
+      const x = new XMLHttpRequest(); x.open('POST', 'cgi-bin/api?update'); x.setRequestHeader('X-XF', '1'); x.timeout = 120000;
+      x.upload.onprogress = e => { if (e.lengthComputable) passo(e.loaded < e.total ? t('Sending the update') : t('Installing'), e.loaded < e.total ? Math.round(e.loaded * 100 / e.total) : null); };
+      x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch {} x.status === 200 && !r.error ? ok(r) : erro(new Error(r.error ? t(r.error) : t('The camera did not answer.'))); };
+      x.onerror = x.ontimeout = () => erro(new Error(t('The camera did not answer.')));
+      x.send(f);
+    });
+    passo(t('Restarting the camera'), null); msg(t('Package installed.'));
+    // back when it answers again after having gone away, or after 3 minutes in any case
+    const fim = Date.now() + 180000; let caiu = false;
+    await new Promise(r => setTimeout(r, 10000));
+    while (Date.now() < fim) {
+      try {
+        const r = await fetch('cgi-bin/api?state', { headers: { 'X-XF': '1' }, credentials: 'same-origin', signal: AbortSignal.timeout(3000) });
+        if (caiu && r.status) { const v = (await r.json().catch(() => ({}))).version; passo(t('Updated'), 100); msg(v ? t('Version {1}', v) : ''); break; }
+      } catch { caiu = true; msg(t('Waiting for the camera...')); }
+      await new Promise(r => setTimeout(r, 3000));
+    }
+    if (Date.now() >= fim) msg(t('The camera took too long. Reloading the page.'), true);
+    await new Promise(r => setTimeout(r, 2000));
+    location.reload();
+  } catch (e) { passo(t('Update failed'), 0); msg(e.message, true); $('atu-fechar').hidden = false; $('atu-fechar').focus(); }
 };
+$('atu-fechar').onclick = () => $('atualizando').close();
+$('atualizando').oncancel = e => e.preventDefault();   // Esc must not hide it mid-update
 $('form-senha').onsubmit = async ev => {
   ev.preventDefault();
   const u = estado.user, nova = $('s-nova').value;
@@ -364,8 +408,29 @@ $('form-senha').onsubmit = async ev => {
 // system
 document.querySelectorAll('[data-acao]').forEach(b => b.onclick = async () => {
   if (b.dataset.acao === 'reboot' && !await confirmar(t('Restart the camera now?'))) return;
-  try { await api('action', { do: b.dataset.acao }); aviso(t(b.dataset.acao === 'reboot' ? 'The camera is restarting. Wait 1 minute.' : 'Video restarted.')); } catch (e) { falha(e); }
+  try { await api('action', { do: b.dataset.acao }); aviso(t({ reboot: 'The camera is restarting. Wait 1 minute.', mdtest: 'Notice sent.' }[b.dataset.acao] || 'Video restarted.')); } catch (e) { falha(e); }
 });
+// ---------- recording: the pieces on the card, newest first ----------
+function horario() { const v = document.querySelector('select[data-k="REC"]').value === 'schedule'; $('g-de').hidden = $('g-ate').hidden = !v; }
+document.querySelector('select[data-k="REC"]').addEventListener('change', horario);
+function lerGravacoes() {
+  api('recs').then(j => {
+    $('g-livre').textContent = tamanho(j.free);
+    const lista = $('g-lista'); lista.replaceChildren();
+    if (!j.recs.length) { const l = document.createElement('div'); l.className = 'linha'; l.innerHTML = '<span class="val"></span>'; l.firstChild.textContent = t('None yet'); lista.append(l); return; }
+    for (const r of j.recs) {
+      const [d, h] = r.n.slice(0, 16).split('_'), [, mes, dia] = d.split('-');
+      const l = document.createElement('div'); l.className = 'linha';
+      l.innerHTML = '<span class="rot"></span><span class="val"></span><a class="mini" download><svg class="i"><use href="#i-save"/></svg></a>';
+      l.children[0].textContent = dia + '/' + mes + ' ' + h.replace('-', ':');
+      l.children[1].textContent = tamanho(Math.round(r.s / 1024));
+      l.children[2].href = 'cgi-bin/api?rec&f=' + r.n; l.children[2].dataset.dica = t('Download'); l.children[2].setAttribute('aria-label', t('Download'));
+      lista.append(l);
+    }
+  }).catch(falha);
+}
+$('g-atualizar').onclick = lerGravacoes;
+
 function lerLog() { api('log').then(j => { $('log').textContent = j.log; }).catch(falha); }
 $('log-bt').onclick = lerLog;
 

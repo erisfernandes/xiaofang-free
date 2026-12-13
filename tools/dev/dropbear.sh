@@ -13,7 +13,7 @@ cp $X/src/dropbear/localoptions.h .
 # its raw clock_gettime syscall fills a 64-bit timespec with 32-bit fields; use the wrapped libc call instead
 sed -i "s/defined(__linux__) && defined(SYS_clock_gettime)/0/" src/dbutil.c
 # time32.c replaces the libc time calls that use syscalls kernel 2.6.35 lacks (see ESTUDO-FANG-HACKS.md)
-W="-Wl,--wrap=select,--wrap=clock_gettime,--wrap=gettimeofday,--wrap=time,--wrap=nanosleep"
+W="-Wl,--wrap=select,--wrap=clock_gettime,--wrap=gettimeofday,--wrap=time,--wrap=nanosleep,--wrap=ttyname,--wrap=stat,--wrap=stat64"
 ./configure --host=arm-linux --enable-static --disable-zlib --disable-syslog --disable-lastlog --disable-utmp \
   --disable-utmpx --disable-wtmp --disable-wtmpx --disable-pututline --disable-pututxline \
   CC=arm-linux-gcc LDFLAGS="$W" >/dev/null
