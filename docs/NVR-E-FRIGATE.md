@@ -51,6 +51,21 @@ cameras:
       fps: 5
 ```
 
+## Ver no navegador
+
+O navegador não toca RTSP. Um programa num computador da casa lê o RTSP da câmera e entrega o vídeo num formato que o navegador toca, com som e quase sem atraso. Nada muda na câmera.
+
+Com o [go2rtc](https://github.com/AlexxIT/go2rtc), no `go2rtc.yaml`:
+
+```yaml
+streams:
+  xiaofang: rtsp://USUÁRIO:SENHA@192.168.1.50/high
+```
+
+Abra `http://<computador>:1984/stream.html?src=xiaofang` em qualquer navegador da rede. O Frigate e o Home Assistant já trazem o go2rtc: a câmera configurada neles aparece ao vivo na própria página.
+
+Fora de casa, use uma VPN (por exemplo, Tailscale ou WireGuard). Nunca abra porta da câmera nem do go2rtc no roteador.
+
 ## Cuidados
 
 - A câmera usa Wi-Fi de 2,4 GHz. Gravar o fluxo principal o dia todo pede sinal bom (acima de 60% em Estado).
