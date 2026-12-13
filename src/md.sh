@@ -34,11 +34,13 @@ if [ "$1" = test ]; then notify; exit $?; fi
 trap 'echo 0 > $D/enable; exit 0' TERM INT
 echo 1 > $D/enable
 log "motion on"
-quiet=0
+start=$(( $(up) + 15 ))   # the image settles for a few seconds after start (exposure): not motion
+[ $(up) -lt 60 ] && start=60
+quiet=$start
 while :; do
   case $(get MD_LEVEL) in high) min=5 ;; low) min=60 ;; *) min=20 ;; esac
   n=$(printf '%d' "$(cat $D/0/counts 2>/dev/null)" 2>/dev/null) || n=0
-  [ "${n:-0}" -ge $min ] && up > $RUN/md_seen
+  [ "${n:-0}" -ge $min ] && [ "$(up)" -ge $start ] && up > $RUN/md_seen
   if [ "${n:-0}" -ge $min ] && [ "$(get MD)" = 1 ] && [ "$(up)" -ge $quiet ]; then
     TZ=UTC0 date '+%Y-%m-%d %H:%M' > $RUN/md_last
     if notify; then log "motion: $n blocks, notice sent"; else log "motion: $n blocks"; fi

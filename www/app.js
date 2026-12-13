@@ -2,7 +2,7 @@
 /* xiaofang-free settings page. Talks to cgi-bin/api. The password never travels in clear:
    the page sends md5(user:xiaofang-free:password) once when it is set, and a one-time proof to sign in. */
 
-const VERSION = '1.2.1';
+const VERSION = '1.2.6';
 // a page kept by the browser from an older version with this newer code: fetch the page again, once (13/12/2026)
 if (document.querySelector('meta[name="xf-v"]')?.content !== '?v=' + VERSION && location.search !== '?v=' + VERSION) location.replace('?v=' + VERSION);
 const REALM = 'xiaofang-free';
@@ -85,6 +85,20 @@ document.documentElement.lang = DIC === PT ? 'pt-BR' : 'en';
 document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
 $('idioma').value = LANG;
 $('idioma').onchange = e => { e.target.value ? localStorage.setItem('xf-lang', e.target.value) : localStorage.removeItem('xf-lang'); location.reload(); };
+// ---------- balloon: one element fixed to the window, so no panel or list can hide it ----------
+const dica = Object.assign(document.createElement('div'), { id: 'dica', hidden: true }); dica.setAttribute('role', 'tooltip'); document.body.append(dica);
+function mostrarDica(e) {
+  const alvo = e.target.closest?.('[data-dica]'); if (!alvo) return;
+  dica.textContent = alvo.dataset.dica; dica.hidden = false;
+  const a = alvo.getBoundingClientRect(), d = dica.getBoundingClientRect(), m = 8;
+  const embaixo = a.bottom + m + d.height <= innerHeight;   // below when it fits, above otherwise
+  dica.style.top = (embaixo ? a.bottom + m : a.top - m - d.height) + 'px';
+  dica.style.left = Math.max(m, Math.min(a.right - d.width, innerWidth - m - d.width)) + 'px';   // right-aligned, kept inside the window
+}
+function esconderDica(e) { if (!e.relatedTarget?.closest?.('[data-dica]') || e.type === 'scroll') dica.hidden = true; }
+document.addEventListener('pointerover', mostrarDica); document.addEventListener('focusin', mostrarDica);
+document.addEventListener('pointerout', esconderDica); document.addEventListener('focusout', esconderDica);
+addEventListener('scroll', esconderDica, true);
 document.querySelectorAll('[data-dica-t]').forEach(e => { e.dataset.dica = t(e.dataset.dicaT); e.setAttribute('aria-label', e.dataset.dica); });
 // focus ring only while moving with Tab
 addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tecla'); });

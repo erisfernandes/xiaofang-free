@@ -103,3 +103,11 @@ for b in 'MD_HA=http://a/outra/coisa' 'MD_HA=https://a/api/webhook/x' 'MD_HA=htt
   req POST set "$b
 " | tail -n 1 | grep -q 'Invalid' || { echo "FALHOU: aceitou $b"; exit 1; }
 done; echo "ok: webhook ruim recusado"
+echo "== dois salvamentos ao mesmo tempo nao apagam um ao outro"
+for i in 1 2 3 4 5 6 7 8; do
+  req POST set 'TZ=<-03>3
+' >/dev/null & req POST set "REC_FROM=$i
+" >/dev/null & req POST set 'NTP=pool.ntp.org
+' >/dev/null & wait
+  grep -q '^TZ=<-03>3$' $XF/config.txt && grep -q "^REC_FROM=$i$" $XF/config.txt && grep -q '^NTP=pool.ntp.org$' $XF/config.txt || { echo "FALHOU: chave perdida na rodada $i"; cat $XF/config.txt; exit 1; }
+done; echo "ok: nenhuma chave perdida"

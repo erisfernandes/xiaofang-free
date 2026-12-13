@@ -10,7 +10,11 @@ mkdir -p $RUN
 
 get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tr -d '\r' | head -n 1; }
 put() { # put KEY VALUE (VALUE already validated)
-  { grep -v "^$1=" "$CONF" 2>/dev/null; printf '%s=%s\n' "$1" "$2"; } > "$CONF.new" && mv "$CONF.new" "$CONF"
+  # one writer at a time: two saves from the page at once both rewrote the file and one lost the other's keys
+  # (the time zone vanished, 13/12/2026). mkdir is atomic; a lock older than a stuck request is taken over.
+  n=0; until mkdir $RUN/conf.lock 2>/dev/null; do n=$((n + 1)); [ $n -ge 50 ] && break; usleep 100000 2>/dev/null || sleep 1; done
+  { grep -v "^$1=" "$CONF" 2>/dev/null; printf '%s=%s\n' "$1" "$2"; } > "$CONF.new.$$" && mv "$CONF.new.$$" "$CONF"
+  rmdir $RUN/conf.lock 2>/dev/null
 }
 # control characters out with sed: the camera's busybox tr reads '\000-\037' wrong and also deletes '-'
 je() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/[[:cntrl:]]//g' | tr -d '\n'; }
@@ -97,20 +101,30 @@ state_json() {
   mb=$(sed -n 's/^Buffers: *\([0-9]*\).*/\1/p' /proc/meminfo); mc=$(sed -n 's/^Cached: *\([0-9]*\).*/\1/p' /proc/meminfo)
   mu=$(( ${mt:-0} - ${mf:-0} - ${mb:-0} - ${mc:-0} ))
   set -- x "$c_total" "$c_used"
-  printf '{"auth":true,"version":"1.2.1","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"cpu":%s,"mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
+  printf '{"auth":true,"version":"1.2.6","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"cpu":%s,"mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
     "$(je "$(get USER)")" "$(je "$(get HOSTNAME)")" $video "$(cat $RUN/ir 2>/dev/null)" "$(cat $RUN/led 2>/dev/null)" "$ip" "$(je "$ssid")" "${sig:-}" \
     "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$cpu" "${mt:-0}" "$mu" "$(cat $RUN/md_last 2>/dev/null)" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
     "$(je "$(sed -n 's/^model=//p' /etc/miio/device.conf 2>/dev/null)")" "$(je "$(sed -n 's/^ISA_VERSION=//p' /etc/os-release 2>/dev/null)")"
-  first=1
-  for k in IR_MODE LED_MODE LOW BRIGHTNESS CONTRAST SATURATION SHARPNESS MIRROR FLIP OSD TZ NTP WIFI_SSID HOSTNAME SSH NET_MODE NET_IP NET_MASK NET_GW NET_DNS PROXY MD MD_LEVEL MD_URL MD_HA REC REC_Q REC_FROM REC_TO; do
-    v=$(get $k)
-    case $k in BRIGHTNESS|CONTRAST|SATURATION|SHARPNESS) [ -n "$v" ] || { r=$(cat /proc/isp/filter/$(echo $k | tr A-Z a-z) 2>/dev/null) && [ -n "$r" ] && v=$(printf '%d' "$r"); } ;; esac
-    [ -n "$v" ] || continue
+  # config.txt read once with the shell's own read: a sed per key made every save take about 2 s on the camera
+  first=1; seen=" "; cr=$(printf '\r')
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%"$cr"}; k=${line%%=*}; v=${line#*=}
+    case " $CFG_KEYS " in *" $k "*) ;; *) continue ;; esac
+    case "$seen" in *" $k "*) continue ;; esac   # the first one wins, as in get
+    seen="$seen$k "; [ -n "$v" ] || continue
+    case "$v" in *[\\\"]*|*[[:cntrl:]]*) v=$(je "$v") ;; esac
     [ $first = 1 ] || printf ','; first=0
-    printf '"%s":"%s"' $k "$(je "$v")"
+    printf '"%s":"%s"' $k "$v"
+  done < "$CONF"
+  for k in BRIGHTNESS CONTRAST SATURATION SHARPNESS; do   # not saved yet: the chip's current value
+    case "$seen" in *" $k "*) continue ;; esac
+    r=$(cat /proc/isp/filter/$(echo $k | tr A-Z a-z) 2>/dev/null) && [ -n "$r" ] || continue
+    [ $first = 1 ] || printf ','; first=0
+    printf '"%s":"%d"' $k "$r"
   done
   printf '}}'
 }
+CFG_KEYS="IR_MODE LED_MODE LOW BRIGHTNESS CONTRAST SATURATION SHARPNESS MIRROR FLIP OSD TZ NTP WIFI_SSID HOSTNAME SSH NET_MODE NET_IP NET_MASK NET_GW NET_DNS PROXY MD MD_LEVEL MD_URL MD_HA REC REC_Q REC_FROM REC_TO"
 
 # ---------- validation of one setting ----------
 valid() { # valid KEY VALUE
@@ -182,7 +196,7 @@ case "$ACT" in
     done
     [ -n "$image" ] && apply_image
     case " $keys " in *" OSD "*) $XF/start.sh osd >/dev/null 2>&1 ;; esac
-    case " $keys " in *" TZ "*|*" NTP "*) $XF/start.sh clock >/dev/null 2>&1 ;; esac
+    case " $keys " in *" TZ "*|*" NTP "*) $XF/start.sh clock >/dev/null 2>&1 & ;; esac   # in the background: the answer came only after it
     case " $keys " in *" SSH "*|*" SSH_HASH "*) $XF/start.sh ssh >/dev/null 2>&1 ;; esac
     case " $keys " in *" MD "*|*" REC "*) $XF/start.sh motion >/dev/null 2>&1 ;; esac
     case " $keys " in *" REC "*) $XF/start.sh rec >/dev/null 2>&1 ;; esac

@@ -5,8 +5,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 #define MP4_MAX 12000   /* samples per piece: 6.6 minutes at 30 fps, above the 5 the recorder asks for */
+
+#ifdef __arm__
+#include <unistd.h>
+#include <sys/syscall.h>
+static int mp4_rename(const char *a, const char *b) { return syscall(38, a, b); }
+#else
+static int mp4_rename(const char *a, const char *b) { return rename(a, b); }
+#endif
+static const char *mp4_why = "";   /* why the last mp4_close failed, for the log */
 
 struct mp4 {
   FILE *f; char part[160], name[160];
@@ -58,6 +68,7 @@ static void mp4_frame_end(struct mp4 *m, unsigned ts, int key) {
 static int mp4_close(struct mp4 *m) {
   FILE *f = m->f; int ok = 0;
   if (!f) return 0;
+  mp4_why = !m->n ? "no frames" : !m->nsps || !m->npps ? "no SPS/PPS from the encoder" : "";
   if (m->n && m->nsps && m->npps) {
     unsigned dur = mp4_length(m) + 3000;   /* last frame lasts one 30 fps frame */
     long end = ftell(f); fseek(f, m->mdat, SEEK_SET); be32(f, end - m->mdat); fseek(f, end, SEEK_SET);
@@ -102,10 +113,11 @@ static int mp4_close(struct mp4 *m) {
     b = box(f, "stsz"); fullbox(f, 0); be32(f, 0); be32(f, m->n); for (unsigned i = 0; i < m->n; i++) be32(f, m->size[i]); endbox(f, b);
     b = box(f, "stco"); fullbox(f, 0); be32(f, 1); be32(f, m->mdat + 8); endbox(f, b);
     endbox(f, stbl); endbox(f, minf); endbox(f, mdia); endbox(f, trak); endbox(f, moov);
-    ok = !ferror(f);
+    ok = !ferror(f); if (!ok) mp4_why = strerror(errno);
   }
-  if (fclose(f) != 0) ok = 0;
-  if (ok) ok = rename(m->part, m->name) == 0;
+  if (fclose(f) != 0 && ok) { ok = 0; mp4_why = strerror(errno); }
+  /* raw rename (38): the libc's rename calls renameat2, which kernel 2.6.35 lacks (ENOSYS, 13/12/2026) */
+  if (ok && mp4_rename(m->part, m->name) != 0) { ok = 0; mp4_why = strerror(errno); }
   if (!ok) remove(m->part);
   free(m->size); free(m->ts); free(m->keys); memset(m, 0, sizeof *m);
   return ok;

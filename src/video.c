@@ -426,7 +426,7 @@ static void rec_check(void) { /* once a second: what rec.sh asks for */
   FILE *f = fopen("/tmp/xf/rec", "r");
   if (f) { if (fgets(line, sizeof line, f) && sscanf(line, "%7s %99s", q, dir) == 2) want = !strcmp(q, "low"); fclose(f); }
   if (want != rec_stream || strcmp(dir, rec_dir)) {
-    if (rec.f && !mp4_close(&rec)) fprintf(stderr, "recording: could not finish the piece\n");
+    { unsigned n = rec.n; if (rec.f && !mp4_close(&rec)) fprintf(stderr, "recording: could not finish the piece (%s, %u frames)\n", mp4_why, n); }
     rec_stream = want; snprintf(rec_dir, sizeof rec_dir, "%s", dir); rec_failed = 0;
   }
 }
@@ -434,9 +434,13 @@ static void rec_check(void) { /* once a second: what rec.sh asks for */
 static void rec_frame(struct stream *s, const unsigned char *d, const int *start, const int *end, int q, unsigned ts, int key) {
   if (rec_stream != s - st) return;
   if (rec.f && key && (mp4_length(&rec) >= 300u * 90000u || mp4_full(&rec)) && !mp4_close(&rec))
-    fprintf(stderr, "recording: could not finish the piece\n");
+    fprintf(stderr, "recording: could not finish the piece (%s)\n", mp4_why);
   if (!rec.f && key) {
-    char name[160]; time_t now = syscall(13, 0); struct tm tm; gmtime_r(&now, &tm);   /* the clock runs in local time */
+    char name[160]; struct { long sec, usec; } tv = { 0, 0 }; struct tm tm;
+    syscall(78, &tv, 0);   /* gettimeofday with 32-bit time: ARM EABI has no time syscall (13), it gave -1 */
+    time_t now = tv.sec;
+    if (now < 1700000000) return;   /* clock not set yet (1970 after a restart): no piece named 1970 */
+    gmtime_r(&now, &tm);   /* the clock runs in local time */
     snprintf(name, sizeof name, "%s/%04d-%02d-%02d_%02d-%02d-%02d.mp4", rec_dir, tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
     if (!mp4_open(&rec, name, s->w, s->h)) { if (!rec_failed++) fprintf(stderr, "recording: cannot write %s\n", name); return; }
     rec_failed = 0;

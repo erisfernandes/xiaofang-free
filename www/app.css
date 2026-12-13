@@ -57,8 +57,6 @@ h2 { margin:0; font-size:var(--f-l); font-weight:500; flex:1; }
 .linha .rot.com-info { display:flex; align-items:center; gap:var(--e2); overflow:visible; }   /* room for the (i) balloon */
 .info { width:var(--e5); height:var(--e5); flex:none; border-radius:50%; border:var(--borda) solid var(--borda-campo); background:none; color:var(--t2);
   font:600 var(--f-xs)/1 var(--fonte); display:inline-grid; place-items:center; cursor:help; padding:0; }
-.info[data-dica]:hover::after, .info[data-dica]:focus-visible::after { top:auto; bottom:calc(100% + var(--e2)); right:auto; left:0;
-  width:max-content; max-width:min(260px, 70vw); white-space:normal; }   /* above the (i), longer texts wrap */
 .sub { display:block; color:var(--t2); font-size:var(--f-s); }
 table { width:100%; border-collapse:collapse; }
 td { padding:var(--e2) var(--e4); height:var(--linha-alt); }
@@ -92,10 +90,11 @@ td.fim-col { text-align:right; width:1%; white-space:nowrap; }
 .botao:disabled { opacity:.45; cursor:default; }
 .mini { width:var(--controle); height:var(--controle); border-radius:var(--r1); border:0; background:var(--sup2); display:inline-grid; place-items:center; cursor:pointer; color:var(--ciano); flex:none; }
 .mini:hover { color:var(--t1); background:var(--azul-fundo2); }
-[data-dica] { position:relative; }
-[data-dica]:hover::after, [data-dica]:focus-visible::after { content:attr(data-dica); position:absolute; right:0; top:calc(100% + var(--e1)); z-index:5;
-  white-space:nowrap; padding:var(--e2) var(--e3); border-radius:var(--r1); background:var(--sup3); border:var(--borda) solid var(--borda-campo); color:var(--t1);
+/* One balloon for the whole page, fixed to the window and placed by app.js: a balloon inside a panel was cut off by its
+   overflow (a list's last row, 13/12/2026). Never draw a balloon with ::after inside a container. */
+#dica { position:fixed; z-index:50; max-width:min(260px, calc(100vw - 2 * var(--e3))); width:max-content; white-space:normal; padding:var(--e2) var(--e3); border-radius:var(--r1); background:var(--sup3); border:var(--borda) solid var(--borda-campo); color:var(--t1);
   font-size:var(--f-s); font-weight:400; line-height:1.3; box-shadow:var(--sombra); pointer-events:none; }
+#dica[hidden] { display:none; }
 .chave { width:var(--chave-l); height:var(--chave-a); border-radius:var(--r-pilula); background:var(--borda-campo); position:relative; cursor:pointer; flex:none; border:0; padding:0; }
 .chave::after { content:""; position:absolute; top:var(--chave-folga); left:var(--chave-folga); width:calc(var(--chave-a) - 2 * var(--chave-folga)); height:calc(var(--chave-a) - 2 * var(--chave-folga));
   border-radius:50%; background:var(--t1); transition:transform .2s; }
