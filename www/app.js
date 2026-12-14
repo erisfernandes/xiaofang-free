@@ -2,7 +2,7 @@
 /* xiaofang-free settings page. Talks to cgi-bin/api. The password never travels in clear:
    the page sends md5(user:xiaofang-free:password) once when it is set, and a one-time proof to sign in. */
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 // a page kept by the browser from an older version with this newer code: fetch the page again, once (13/12/2026)
 if (document.querySelector('meta[name="xf-v"]')?.content !== '?v=' + VERSION && location.search !== '?v=' + VERSION) location.replace('?v=' + VERSION);
 const REALM = 'xiaofang-free';
@@ -53,7 +53,7 @@ const PT = {
   'User': 'Usuário', 'Password': 'Senha', 'Repeat the password': 'Repita a senha', 'Sign in': 'Entrar', 'Create': 'Criar', 'Sign out': 'Sair',
   'Status': 'Estado', 'Image': 'Imagem', 'Night vision and lights': 'Visão noturna e luzes', 'Video': 'Vídeo', 'Wi-Fi': 'Wi-Fi',
   'Date and time': 'Data e hora', 'System': 'Sistema', 'Refresh': 'Atualizar', 'Night vision': 'Visão noturna', 'Light': 'Luz',
-  'Address': 'Endereço', 'Camera time': 'Hora da câmera', 'Running for': 'Ligada há', 'Memory card': 'Cartão de memória', 'Recording': 'Gravação', 'Record': 'Gravar', 'Always': 'Sempre', 'By schedule': 'Por horário', 'On motion': 'Com movimento', 'From': 'Das', 'Until': 'Até', 'Quality': 'Qualidade', 'Free on the card': 'Livre no cartão', 'Recordings': 'Gravações', 'Keep': 'Manter', 'Until the card fills': 'Até encher o cartão', '1 day': '1 dia', '3 days': '3 dias', '7 days': '7 dias', '14 days': '14 dias', '30 days': '30 dias', 'Leave free': 'Deixar livre', 'Download': 'Baixar', 'Motion': 'Movimento', 'Motion detection': 'Detectar movimento', 'Sensitivity': 'Sensibilidade', 'Medium': 'Média', 'High': 'Alta', 'Low': 'Baixa', 'Send to': 'Enviar para', 'An ntfy topic on the home network, over HTTP': 'Um tópico do ntfy na rede de casa, por HTTP', 'Test notice': 'Aviso de teste', 'Webhook of an automation, over HTTP': 'Webhook de uma automação, por HTTP', 'Send': 'Enviar', 'Last motion': 'Último movimento', 'None yet': 'Nenhum ainda', 'Notice sent.': 'Aviso enviado.', 'The notice did not go out.': 'O aviso não saiu.', 'Processor': 'Processador', 'Memory': 'Memória', '{1}% in use': '{1}% em uso',
+  'Address': 'Endereço', 'Camera time': 'Hora da câmera', 'Running for': 'Ligada há', 'Memory card': 'Cartão de memória', 'Recording': 'Gravação', 'Record': 'Gravar', 'Always': 'Sempre', 'By schedule': 'Por horário', 'On motion': 'Com movimento', 'From': 'Das', 'Until': 'Até', 'Quality': 'Qualidade', 'Free on the card': 'Livre no cartão', 'Recordings': 'Gravações', 'Keep': 'Manter', 'Microphone': 'Microfone', 'The card fills': 'Encher o cartão', 'Keep until': 'Manter até', 'Day': 'Dia', 'Any time': 'Qualquer hora', 'Show more': 'Mostrar mais', '1 day': '1 dia', '3 days': '3 dias', '7 days': '7 dias', '14 days': '14 dias', '30 days': '30 dias', 'Leave free': 'Deixar livre', 'Download': 'Baixar', 'Motion': 'Movimento', 'Motion detection': 'Detectar movimento', 'Sensitivity': 'Sensibilidade', 'Medium': 'Média', 'High': 'Alta', 'Low': 'Baixa', 'Send to': 'Enviar para', 'An ntfy topic on the home network, over HTTP': 'Um tópico do ntfy na rede de casa, por HTTP', 'Test notice': 'Aviso de teste', 'Webhook of an automation, over HTTP': 'Webhook de uma automação, por HTTP', 'Send': 'Enviar', 'Last motion': 'Último movimento', 'None yet': 'Nenhum ainda', 'Notice sent.': 'Aviso enviado.', 'The notice did not go out.': 'O aviso não saiu.', 'Processor': 'Processador', 'Memory': 'Memória', '{1}% in use': '{1}% em uso',
   'Video addresses': 'Endereços do vídeo', 'Brightness': 'Brilho', 'Contrast': 'Contraste', 'Saturation': 'Saturação', 'Sharpness': 'Nitidez',
   'Mirror': 'Espelhar', 'Upside down': 'De cabeça para baixo', 'Automatic': 'Automático', 'On': 'Ligada', 'Off': 'Desligada',
   'Status light': 'Luz de estado', 'Automatic: orange while connecting, blue on Wi-Fi.': 'Automático: laranja enquanto conecta, azul no Wi-Fi.',
@@ -201,7 +201,8 @@ document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   if (b.dataset.p === 'gravacao') lerGravacoes();
   abrirMenu(false);
 });
-function abrirMenu(sim) { $('menu').classList.toggle('aberto', sim); $('abre-menu').setAttribute('aria-expanded', sim); }
+function abrirMenu(sim) { if (sim) scrollTo(0, 0);   // in the home screen app the page scrolls and the bar with it: the menu opens under the bar
+  $('menu').classList.toggle('aberto', sim); $('abre-menu').setAttribute('aria-expanded', sim); }
 $('abre-menu').onclick = () => abrirMenu(!$('menu').classList.contains('aberto'));
 document.addEventListener('click', e => { if (!e.target.closest('#menu, #abre-menu')) abrirMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') abrirMenu(false); });
@@ -427,20 +428,33 @@ document.querySelectorAll('[data-acao]').forEach(b => b.onclick = async () => {
 // ---------- recording: the pieces on the card, newest first ----------
 function horario() { const v = document.querySelector('select[data-k="REC"]').value === 'schedule'; $('g-de').hidden = $('g-ate').hidden = !v; }
 document.querySelector('select[data-k="REC"]').addEventListener('change', horario);
+let lendoGravacoes = false, gravacoes = [], quantas = 10;
+// Newest 10 first, more on request; a day and an hour filter the list (names are YYYY-MM-DD_HH-MM-SS.mp4)
+function listarGravacoes() {
+  const dia = $('g-dia').value, hora = $('g-hora').value;
+  const achadas = gravacoes.filter(r => (!dia || r.n.startsWith(dia)) && (!hora || r.n.slice(11, 13) === hora));
+  const lista = $('g-lista'); lista.replaceChildren();
+  if (!achadas.length) { const l = document.createElement('div'); l.className = 'linha'; l.innerHTML = '<span class="val"></span>'; l.firstChild.textContent = t('None yet'); lista.append(l); }
+  for (const r of achadas.slice(0, quantas)) {
+    const [d, h] = r.n.slice(0, 16).split('_'), [, mes, dia] = d.split('-');
+    const l = document.createElement('div'); l.className = 'linha';
+    l.innerHTML = '<span class="rot"></span><span class="val"></span><a class="mini" download><svg class="i"><use href="#i-save"/></svg></a>';
+    l.children[0].textContent = dia + '/' + mes + ' ' + h.replace('-', ':');
+    l.children[1].textContent = tamanho(Math.round(r.s / 1024));
+    l.children[2].href = 'cgi-bin/api?rec&f=' + r.n; l.children[2].dataset.dica = t('Download'); l.children[2].setAttribute('aria-label', t('Download'));
+    lista.append(l);
+  }
+  $('g-mais-l').hidden = achadas.length <= quantas;
+}
+$('g-dia').addEventListener('change', () => { quantas = 10; listarGravacoes(); });
+$('g-hora').addEventListener('change', () => { quantas = 10; listarGravacoes(); });
+$('g-mais').addEventListener('click', () => { quantas += 10; listarGravacoes(); });
 function lerGravacoes() {
-  api('recs').then(j => {
+  if (lendoGravacoes) return;   // one at a time: piled-up requests froze the camera
+  lendoGravacoes = true;
+  api('recs').finally(() => { lendoGravacoes = false; }).then(j => {
     $('g-livre').textContent = tamanho(j.free);
-    const lista = $('g-lista'); lista.replaceChildren();
-    if (!j.recs.length) { const l = document.createElement('div'); l.className = 'linha'; l.innerHTML = '<span class="val"></span>'; l.firstChild.textContent = t('None yet'); lista.append(l); return; }
-    for (const r of j.recs) {
-      const [d, h] = r.n.slice(0, 16).split('_'), [, mes, dia] = d.split('-');
-      const l = document.createElement('div'); l.className = 'linha';
-      l.innerHTML = '<span class="rot"></span><span class="val"></span><a class="mini" download><svg class="i"><use href="#i-save"/></svg></a>';
-      l.children[0].textContent = dia + '/' + mes + ' ' + h.replace('-', ':');
-      l.children[1].textContent = tamanho(Math.round(r.s / 1024));
-      l.children[2].href = 'cgi-bin/api?rec&f=' + r.n; l.children[2].dataset.dica = t('Download'); l.children[2].setAttribute('aria-label', t('Download'));
-      lista.append(l);
-    }
+    gravacoes = j.recs; quantas = 10; listarGravacoes();
   }).catch(falha);
 }
 $('g-atualizar').onclick = lerGravacoes;

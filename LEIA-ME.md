@@ -105,13 +105,15 @@ funcionam junto com a gravação no cartão.
 
 Em **Gravação**, escolha quando gravar: **Sempre**, **Por horário** (das X às Y, também cruzando a meia-noite) ou
 **Com movimento** (até 30 segundos depois do último). **Qualidade** Alta grava em 1920x1080, Baixa na resolução do
-vídeo leve. A câmera grava pedaços MP4 de 5 minutos na pasta `recordings` do cartão. Em **Manter**, escolha por
+vídeo leve. A câmera grava pedaços MP4 de 5 minutos na pasta `recordings` do cartão. Em **Manter até**, escolha por
 quantos dias guardar (ou até encher o cartão); em **Deixar livre**, quanto do cartão fica vazio. Passado isso, ela
-apaga os mais antigos. A lista da página baixa cada pedaço. A gravação é só de imagem, sem som. Um pedaço que
+apaga os mais antigos. A lista da página mostra as 10 mais recentes, filtra por dia e hora e baixa cada pedaço. A gravação é só de imagem, sem som. Um pedaço que
 estava sendo gravado numa queda de energia se perde; os anteriores ficam.
 
 ## Ajustes da página
 
+- **Vídeo:** resolução do vídeo leve e microfone (Média, Baixa, Alta ou Desligado). Câmera perto do aparelho que toca o
+  som dá eco que cresce até apitar (microfonia): use fone ou afaste os dois.
 - **Imagem:** brilho, contraste, saturação, nitidez, espelhar, virar e data e hora no vídeo.
 - **Visão noturna e luzes:** automático, ligado ou desligado.
 - **Wi-Fi:** procurar redes, trocar a rede e o nome da câmera.
@@ -122,6 +124,7 @@ estava sendo gravado numa queda de energia se perde; os anteriores ficam.
 ### SSH
 
 Desligado de fábrica. Em Sistema, defina a senha e ligue. Entre com `ssh root@<endereço>`. A senha fica só no cartão e na memória: a câmera não guarda nada.
+Para entrar com chave, ponha as chaves públicas em `xiaofang/ssh/authorized_keys` no cartão e reinicie.
 
 ## Segurança
 

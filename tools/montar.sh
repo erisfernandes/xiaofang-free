@@ -14,7 +14,7 @@ grep -q "\"version\":\"$V\"" $X/www/cgi-bin/api || { echo "www/cgi-bin/api does 
 
 W=$(mktemp -d); trap 'rm -rf $W' EXIT
 P=$W/card/xiaofang; mkdir -p $P/bin
-$T-gcc -static -Os -std=gnu99 -Wall -Wextra -Wno-unused-parameter -o $P/bin/video $X/src/video.c
+$T-gcc -static -Os -std=gnu99 -Wall -Wextra -Wno-unused-parameter -o $P/bin/video $X/src/video.c -lpthread
 $T-gcc -static -Os -std=gnu99 -Wall -o $P/bin/settz $X/src/settz.c
 $T-strip $P/bin/video $P/bin/settz
 cp ~/xf-db/dropbearmulti $P/bin/

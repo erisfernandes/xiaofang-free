@@ -17,7 +17,10 @@ video() {
   low=$(get LOW); low=${low:-960x540}
   log "video start, low ${low}"
   echo 1048576 > /proc/sys/net/core/wmem_max   # lets the video server hold about 2 s of high definition per client
-  ( $XF/bin/video -a "$(get USER):$ha1" -l ${low%x*} ${low#*x} </dev/null >>$RUN/log 2>&1 & )
+  case $(get MIC) in   # analog gain and digital boost; the old fixed 100 and x8 turned board noise into a whistle
+    off) mic="-n" ;; low) mic="-g 40 -b 1" ;; high) mic="-g 100 -b 8" ;; *) mic="-g 70 -b 2" ;;
+  esac
+  ( $XF/bin/video -a "$(get USER):$ha1" -l ${low%x*} ${low#*x} $mic </dev/null >>$RUN/log 2>&1 & )
 }
 
 image() { # /proc/isp takes decimal values
@@ -40,13 +43,24 @@ osd() { # date and time drawn on the video by the chip; the glyphs come from osd
   done
 }
 
+# Lines written before the first sync carry 1970 (no clock battery). Rewritten with the real time: $1 is the 1970
+# clock minus the uptime, taken before ntpd moved the clock.
+# shortcut: a line whose real time falls before midnight of the sync day stays 1970, rare and only at midnight boots.
+fixlog() {
+  up=$(cut -d. -f1 /proc/uptime); now=$(TZ=UTC0 date '+%Y-%m-%d %H %M %S')
+  awk -v up="$up" -v k="$1" -v now="$now" 'BEGIN { split(now, a, " "); n = a[2] * 3600 + a[3] * 60 + a[4] }
+    /^1970-01-01 [0-9][0-9]:[0-9][0-9]:[0-9][0-9] / { split($2, t, ":"); s = n - (up - (t[1] * 3600 + t[2] * 60 + t[3] - k))
+      if (s >= 0) $0 = sprintf("%s %02d:%02d:%02d%s", a[1], int(s / 3600), int(s % 3600 / 60), s % 60, substr($0, 20)) }
+    { print }' $RUN/log > $RUN/log.new && cat $RUN/log.new > $RUN/log; rm -f $RUN/log.new
+}
+
 clock() { # NTP gives UTC; shift it to the chosen zone. Repeats every 6 hours.
   pkill_clock
   $XF/bin/settz 0   # the chip would subtract this offset again from the local clock
   ( while :; do
-      ntp=$(get NTP); tz=$(get TZ)
+      ntp=$(get NTP); tz=$(get TZ); old=$(date +%s); k=$((old - $(cut -d. -f1 /proc/uptime)))
       if ntpd -q -n -p "${ntp:-pool.ntp.org}" >/dev/null 2>&1; then   # sets the clock to UTC
-        TZ=UTC0 date -s "$(TZ=${tz:-UTC0} date '+%Y-%m-%d %H:%M:%S')" >/dev/null && log "clock synced (${tz:-UTC0})"
+        TZ=UTC0 date -s "$(TZ=${tz:-UTC0} date '+%Y-%m-%d %H:%M:%S')" >/dev/null && log "clock synced (${tz:-UTC0})" && [ $old -lt 1700000000 ] && fixlog $k
       fi
       sleep 21600
     done ) </dev/null >/dev/null 2>&1 &
@@ -83,6 +97,11 @@ ssh() { # dropbear (MIT) on port 22, user root, password set on the page; off by
   mount --bind $RUN/$f /etc/$f || { log "ssh off: could not set the password"; return; }
   mkdir -p $XF/ssh   # host key kept on the card so the fingerprint survives restarts
   [ -s $XF/ssh/host_ed25519 ] || $XF/bin/dropbearmulti dropbearkey -t ed25519 -f $XF/ssh/host_ed25519 >/dev/null 2>&1
+  # Keys in $XF/ssh/authorized_keys also log in. /root is read-only: a small tmpfs over it holds the .ssh folder.
+  if [ -s $XF/ssh/authorized_keys ]; then
+    grep -q ' /root tmpfs' /proc/mounts || mount -t tmpfs -o size=64k,mode=755 none /root
+    mkdir -p /root/.ssh && chmod 700 /root/.ssh && cp $XF/ssh/authorized_keys /root/.ssh/ && chmod 600 /root/.ssh/authorized_keys
+  fi
   $XF/bin/dropbearmulti dropbear -r $XF/ssh/host_ed25519 -p 22 -j -k </dev/null >>$RUN/log 2>&1
   pidof dropbearmulti >/dev/null && log "ssh on port 22" || log "ssh did not start"
 }

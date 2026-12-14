@@ -119,3 +119,10 @@ for b in 'REC_DAYS=8' 'REC_DAYS=-1' 'REC_FREE=50' 'REC_FREE=0'; do
   req POST set "$b
 " | tail -n 1 | grep -q 'Invalid' || { echo "FALHOU: aceitou $b"; exit 1; }
 done; echo "ok: retencao ruim recusada"
+echo "== microfone"
+: > $XF/chamadas
+req POST set 'MIC=low
+' | tail -n 1 | grep -q '"MIC":"low"' && echo "ok: microfone gravado" || { echo "FALHOU: microfone"; exit 1; }
+sleep 1; grep -qx video $XF/chamadas && echo "ok: video reinicia" || { echo "FALHOU: video nao reiniciou"; exit 1; }
+req POST set 'MIC=max
+' | tail -n 1 | grep -q 'Invalid' && echo "ok: microfone ruim recusado" || { echo "FALHOU: aceitou MIC=max"; exit 1; }

@@ -104,13 +104,15 @@ and work alongside recording to the card.
 
 In **Recording**, pick when to record: **Always**, **By schedule** (from X to Y, also across midnight) or
 **On motion** (until 30 seconds after the last one). **Quality** High records at 1920x1080, Low at the light
-stream's size. The camera writes 5-minute MP4 pieces to the card's `recordings` folder. In **Keep**, pick how many
+stream's size. The camera writes 5-minute MP4 pieces to the card's `recordings` folder. In **Keep until**, pick how many
 days to hold them (or until the card fills); in **Leave free**, how much of the card stays empty. Past that, it
-removes the oldest. The page's list downloads each piece. Recording is video only, without sound. A piece being
+removes the oldest. The page's list shows the newest 10, filters by day and hour and downloads each piece. Recording is video only, without sound. A piece being
 written during a power cut is lost; the earlier ones stay.
 
 ## Page settings
 
+- **Video:** light stream size and microphone (Medium, Low, High or Off). A camera near the device playing its sound
+  gives an echo that grows into a howl (feedback): use headphones or move them apart.
 - **Image:** brightness, contrast, saturation, sharpness, mirror, flip and date and time on the video.
 - **Night vision and lights:** automatic, on or off.
 - **Wi-Fi:** scan networks, change network and camera name.
@@ -121,6 +123,7 @@ written during a power cut is lost; the earlier ones stay.
 ### SSH
 
 Off by default. In System, set the password and turn it on. Log in with `ssh root@<address>`. The password is kept only on the card and in memory.
+To log in with a key, put the public keys in `xiaofang/ssh/authorized_keys` on the card and restart.
 
 ## Security
 

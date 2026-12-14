@@ -158,15 +158,18 @@
         <div class="linha" id="g-ate" hidden><span class="rot" data-t="Until"></span><select class="campo curto hora" data-k="REC_TO"></select></div>
         <div class="linha"><span class="rot" data-t="Quality"></span>
           <select class="campo curto" data-k="REC_Q"><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
-        <div class="linha"><span class="rot" data-t="Keep"></span>
-          <select class="campo curto" data-k="REC_DAYS"><option value="0" data-t="Until the card fills"></option><option value="1" data-t="1 day"></option><option value="3" data-t="3 days"></option><option value="7" data-t="7 days"></option><option value="14" data-t="14 days"></option><option value="30" data-t="30 days"></option></select></div>
+        <div class="linha"><span class="rot" data-t="Keep until"></span>
+          <select class="campo curto" data-k="REC_DAYS"><option value="0" data-t="The card fills"></option><option value="1" data-t="1 day"></option><option value="3" data-t="3 days"></option><option value="7" data-t="7 days"></option><option value="14" data-t="14 days"></option><option value="30" data-t="30 days"></option></select></div>
         <div class="linha"><span class="rot" data-t="Leave free"></span>
           <select class="campo curto" data-k="REC_FREE"><option value="10">10%</option><option value="5">5%</option><option value="20">20%</option><option value="30">30%</option></select></div>
         <div class="linha"><span class="rot" data-t="Free on the card"></span><span class="val" id="g-livre"></span></div>
       </div>
       <div class="painel">
         <div class="cab"><h2 data-t="Recordings"></h2></div>
+        <div class="linha"><span class="rot" data-t="Day"></span>
+          <span class="filtro"><input class="campo curto" type="date" id="g-dia"><select class="campo curto" id="g-hora"><option value="" data-t="Any time"></option><option value="00">00 h</option><option value="01">01 h</option><option value="02">02 h</option><option value="03">03 h</option><option value="04">04 h</option><option value="05">05 h</option><option value="06">06 h</option><option value="07">07 h</option><option value="08">08 h</option><option value="09">09 h</option><option value="10">10 h</option><option value="11">11 h</option><option value="12">12 h</option><option value="13">13 h</option><option value="14">14 h</option><option value="15">15 h</option><option value="16">16 h</option><option value="17">17 h</option><option value="18">18 h</option><option value="19">19 h</option><option value="20">20 h</option><option value="21">21 h</option><option value="22">22 h</option><option value="23">23 h</option></select></span></div>
         <div id="g-lista"></div>
+        <div class="linha" id="g-mais-l" hidden><button class="botao calmo" id="g-mais" data-t="Show more"></button></div>
       </div>
     </section>
 
@@ -176,6 +179,8 @@
         <div class="linha"><span class="rot" data-t="High definition"></span><span class="val">1920x1080</span></div>
         <div class="linha"><span class="rot" data-t="Low definition"></span>
           <select class="campo curto" data-k="LOW"><option value="960x540">960x540</option><option value="480x270">480x270</option></select></div>
+        <div class="linha"><span class="rot" data-t="Microphone"></span>
+          <select class="campo curto" data-k="MIC"><option value="medium" data-t="Medium"></option><option value="low" data-t="Low"></option><option value="high" data-t="High"></option><option value="off" data-t="Off"></option></select></div>
       </div>
     </section>
 

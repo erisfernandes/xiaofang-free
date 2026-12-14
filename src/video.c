@@ -1,6 +1,6 @@
 /* xiaofang-free video server. One sensor frame feeds two encoders (high and low)
    and each one is served over RTSP: rtsp://<camera>/high and rtsp://<camera>/low (RTP over TCP).
-   Usage: video [-p port] [-a user:ha1] [-l width height] [-g mic gain 0-100]
+   Usage: video [-p port] [-a user:ha1] [-l width height] [-g mic gain 0-100] [-b boost 1-8] [-n]
    Audio from the microphone goes as a second track (G.711 A-law, 8 kHz) when /dev/snd/pcmC0D0c opens.
    Recording: while /tmp/xf/rec holds "high|low <folder>" (written by rec.sh), that stream goes to the card in
    MP4 pieces of 5 minutes, each starting on a key frame.
@@ -24,6 +24,7 @@
 #include <linux/videodev2.h>
 #include <sound/asound.h>
 #include <time.h>
+#include <pthread.h>
 #include "md5.h"
 #include "mp4.h"
 
@@ -157,7 +158,7 @@ static void ctl_set(int fd, const char *name, int percent) {
   if (ioctl(fd, SNDRV_CTL_IOCTL_ELEM_WRITE, &v) < 0) fprintf(stderr, "%s: %s\n", name, strerror(errno));
   else fprintf(stderr, "%s = %ld (range %ld..%ld)\n", name, lo + (hi - lo) * percent / 100, lo, hi);
 }
-static int mic_gain = 100;
+static int mic_gain = 100, boost = 8, no_audio;   /* -g analog gain, -b digital boost, -n no audio track */
 
 static void open_audio(void) {
   int c = open("/dev/snd/controlC0", O_RDWR);
@@ -416,7 +417,54 @@ static void rate_control(struct stream *s, int n) {
 }
 
 /* ---------- Recording ---------- */
-static struct mp4 rec; static int rec_stream = -1, rec_failed; static char rec_dir[100];
+/* The card stalls for whole seconds now and then. Written from the camera loop, that stalled the microphone too and
+   the sound turned into a hammer, then a turbine (13/12/2026). So a thread writes the card from a queue; the loop only
+   copies the frame. Queue full (card too slow): the piece is closed and a new one starts at the next key frame. */
+struct job { struct job *next; int kind, key, len; unsigned ts, w, h; char name[160];   /* kind 0 open, 1 frame, 2 close */
+  unsigned char sps[64], pps[64]; int nsps, npps; unsigned char d[]; };
+static struct job *jhead, *jtail; static long jbytes;
+static pthread_mutex_t jmu = PTHREAD_MUTEX_INITIALIZER; static pthread_cond_t jcv = PTHREAD_COND_INITIALIZER;
+static volatile int rec_broken;   /* set by the writer when a piece failed */
+#define JMAX (1536L * 1024)
+
+static int push(struct job *j) {
+  pthread_mutex_lock(&jmu);
+  if (j->kind == 1 && jbytes + j->len > JMAX) { pthread_mutex_unlock(&jmu); free(j); return 0; }
+  j->next = 0; if (jtail) jtail->next = j; else jhead = j; jtail = j; jbytes += j->len;
+  pthread_cond_signal(&jcv); pthread_mutex_unlock(&jmu); return 1;
+}
+static void *writer(void *arg) {
+  static struct mp4 rec; int fails = 0;
+  for (;;) {
+    pthread_mutex_lock(&jmu);
+    while (!jhead) pthread_cond_wait(&jcv, &jmu);
+    struct job *j = jhead; jhead = j->next; if (!jhead) jtail = 0; jbytes -= j->len;
+    pthread_mutex_unlock(&jmu);
+    if (j->kind == 0) {
+      if (rec.f) mp4_close(&rec);
+      if (!mp4_open(&rec, j->name, j->w, j->h)) { if (!fails++) fprintf(stderr, "recording: cannot write %s\n", j->name); rec_broken = 1; }
+      else { fails = 0; memcpy(rec.sps, j->sps, 64); rec.nsps = j->nsps; memcpy(rec.pps, j->pps, 64); rec.npps = j->npps; }
+    } else if (j->kind == 1 && rec.f) {
+      for (int p = 0; p + 4 <= j->len; ) {
+        int n = j->d[p] << 24 | j->d[p + 1] << 16 | j->d[p + 2] << 8 | j->d[p + 3];
+        mp4_nal(&rec, j->d + p + 4, n); p += 4 + n;
+      }
+      mp4_frame_end(&rec, j->ts, j->key);
+      if (ferror(rec.f)) { fprintf(stderr, "recording: card write failed\n"); mp4_close(&rec); rec_broken = 1; }
+    } else if (j->kind == 2) {
+      unsigned n = rec.n;
+      if (rec.f && !mp4_close(&rec)) fprintf(stderr, "recording: could not finish the piece (%s, %u frames)\n", mp4_why, n);
+      if (j->key) { free(j); return 0; }   /* quit */
+    }
+    free(j);
+  }
+}
+
+static int rec_stream = -1, rec_on; static unsigned rec_t0, rec_n; static char rec_dir[100];
+static void rec_close(int quit) {
+  struct job *j = calloc(1, sizeof *j); if (!j) return;
+  j->kind = 2; j->key = quit; push(j); rec_on = 0;
+}
 
 static volatile sig_atomic_t stopping;
 static void on_term(int sig) { stopping = 1; }   /* start.sh restarts the video on most settings: keep the piece */
@@ -426,30 +474,37 @@ static void rec_check(void) { /* once a second: what rec.sh asks for */
   FILE *f = fopen("/tmp/xf/rec", "r");
   if (f) { if (fgets(line, sizeof line, f) && sscanf(line, "%7s %99s", q, dir) == 2) want = !strcmp(q, "low"); fclose(f); }
   if (want != rec_stream || strcmp(dir, rec_dir)) {
-    { unsigned n = rec.n; if (rec.f && !mp4_close(&rec)) fprintf(stderr, "recording: could not finish the piece (%s, %u frames)\n", mp4_why, n); }
-    rec_stream = want; snprintf(rec_dir, sizeof rec_dir, "%s", dir); rec_failed = 0;
+    if (rec_on) rec_close(0);
+    rec_stream = want; snprintf(rec_dir, sizeof rec_dir, "%s", dir);
   }
 }
 
 static void rec_frame(struct stream *s, const unsigned char *d, const int *start, const int *end, int q, unsigned ts, int key) {
   if (rec_stream != s - st) return;
-  if (rec.f && key && (mp4_length(&rec) >= 300u * 90000u || mp4_full(&rec)) && !mp4_close(&rec))
-    fprintf(stderr, "recording: could not finish the piece (%s)\n", mp4_why);
-  if (!rec.f && key) {
-    char name[160]; struct { long sec, usec; } tv = { 0, 0 }; struct tm tm;
+  if (rec_broken) { rec_broken = 0; rec_on = 0; }
+  if (rec_on && key && (ts - rec_t0 >= 300u * 90000u || rec_n >= MP4_MAX - 1)) rec_close(0);
+  if (!rec_on && key) {
+    struct { long sec, usec; } tv = { 0, 0 }; struct tm tm;
     syscall(78, &tv, 0);   /* gettimeofday with 32-bit time: ARM EABI has no time syscall (13), it gave -1 */
     time_t now = tv.sec;
     if (now < 1700000000) return;   /* clock not set yet (1970 after a restart): no piece named 1970 */
     gmtime_r(&now, &tm);   /* the clock runs in local time */
-    snprintf(name, sizeof name, "%s/%04d-%02d-%02d_%02d-%02d-%02d.mp4", rec_dir, tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
-    if (!mp4_open(&rec, name, s->w, s->h)) { if (!rec_failed++) fprintf(stderr, "recording: cannot write %s\n", name); return; }
-    rec_failed = 0;
-    memcpy(rec.sps, s->sps, s->nsps); rec.nsps = s->nsps; memcpy(rec.pps, s->pps, s->npps); rec.npps = s->npps;
+    struct job *o = calloc(1, sizeof *o); if (!o) return;
+    snprintf(o->name, sizeof o->name, "%s/%04d-%02d-%02d_%02d-%02d-%02d.mp4", rec_dir, tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+    o->w = s->w; o->h = s->h; memcpy(o->sps, s->sps, s->nsps); o->nsps = s->nsps; memcpy(o->pps, s->pps, s->npps); o->npps = s->npps;
+    push(o); rec_on = 1; rec_t0 = ts; rec_n = 0;
   }
-  if (!rec.f) return;
-  for (int k = 0; k < q; k++) if (end[k] > start[k]) mp4_nal(&rec, d + start[k], end[k] - start[k]);
-  mp4_frame_end(&rec, ts, key);
-  if (ferror(rec.f)) { fprintf(stderr, "recording: card write failed\n"); mp4_close(&rec); }
+  if (!rec_on) return;
+  int len = 0;
+  for (int k = 0; k < q; k++) if (end[k] > start[k]) len += 4 + end[k] - start[k];
+  struct job *j = malloc(sizeof *j + len); if (!j) return;
+  j->kind = 1; j->ts = ts; j->key = key; j->len = len;
+  unsigned char *p = j->d;
+  for (int k = 0; k < q; k++) if (end[k] > start[k]) {
+    int n = end[k] - start[k]; p[0] = n >> 24; p[1] = n >> 16; p[2] = n >> 8; p[3] = n; memcpy(p + 4, d + start[k], n); p += 4 + n;
+  }
+  if (!push(j)) { fprintf(stderr, "recording: card too slow, piece cut\n"); rec_close(0); return; }
+  rec_n++;
 }
 
 static void publish(struct stream *s, const unsigned char *d, int n, unsigned ts) {
@@ -478,24 +533,56 @@ static void publish(struct stream *s, const unsigned char *d, int n, unsigned ts
   }
 }
 
+static FILE *dump, *dumpt;   /* diagnosis files, see below */
 static void send_audio(void) { /* 20 ms per packet */
   static unsigned ts; short in[160]; unsigned char out[160];
   for (;;) {
+    /* Only whole 20 ms blocks: reading whatever was there gave 1 to 80 samples a read, and the sample showed noise
+       that rose in pitch for 17 s, then a drop, in a cycle (13/12/2026): partial reads past the driver's coarse
+       pointer, replaying old data at a drifting phase. */
+    snd_pcm_sframes_t av = 0;
+    if (ioctl(pcm, SNDRV_PCM_IOCTL_DELAY, &av) < 0) {
+      if (errno == EPIPE) { ioctl(pcm, SNDRV_PCM_IOCTL_PREPARE); ioctl(pcm, SNDRV_PCM_IOCTL_START); }
+      return;
+    }
+    if (av < 160) return;
     struct snd_xferi x = { .buf = in, .frames = 160 };
     if (ioctl(pcm, SNDRV_PCM_IOCTL_READI_FRAMES, &x) < 0) {
       if (errno == EPIPE) { ioctl(pcm, SNDRV_PCM_IOCTL_PREPARE); ioctl(pcm, SNDRV_PCM_IOCTL_START); } /* overrun */
       return;
     }
     int n = x.result;
-    for (int i = 0; i < n; i++) { /* the analog gain tops out low: add 18 dB, clipped */
-      int v = in[i] * 8; out[i] = alaw(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+    { /* diagnosis: touch /tmp/xf/dump and the next 30 s of raw microphone go to /tmp/xf/audio.raw (16-bit, 8 kHz) */
+      static long left;
+      if (!dump && !access("/tmp/xf/dump", F_OK)) { unlink("/tmp/xf/dump"); dump = fopen("/tmp/xf/audio.raw", "w"); dumpt = fopen("/tmp/xf/audio.ts", "w"); left = 8000L * 30; }
+      if (dump) { fwrite(in, 2, n, dump); if ((left -= n) <= 0) { fclose(dump); fclose(dumpt); dump = dumpt = 0; } }
+    }
+    /* Audio time counted in samples falls behind the video's real clock whenever samples are lost (overrun while the
+       camera is busy). The players then cut and repeat sound faster and faster, a hammer turning into a turbine
+       (13/12/2026). More than 100 ms apart: back to the real clock, minus the samples just read. */
+    unsigned clock8k = (unsigned)((unsigned long long)now90k() * 4 / 45) - n;
+    /* Jumping back to the clock at each 100 ms (1.3.4) cut and doubled sound in a cycle: the microphone's own clock
+       runs a little off 8000 Hz, so the gap always grows. Now the time is slewed by 1 sample a packet (0.6%, unheard)
+       while it is more than 50 ms off: the reads come in bursts up to 40 ms apart, and a 20 ms margin touched 30% of
+       the packets for nothing. Only a real loss above 1 s still jumps. */
+    int off = (int)(clock8k - ts);
+    if (off > 8000 || off < -8000) ts = clock8k;
+    else if (off > 400) ts += 1;
+    else if (off < -400) ts -= 1;
+    static int xp, yp;   /* DC block (one-pole high-pass near 30 Hz): the offset and hum, boosted, clipped into a constant tone */
+    for (int i = 0; i < n; i++) {
+      int y = in[i] - xp + ((yp * 251 + 128) >> 8); xp = in[i]; yp = y;
+      int v = y * boost; out[i] = alaw(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
     }
     unsigned short seq0 = au.seq;
     for (int k = 0; k < MAXCLIENTS; k++) {
       struct client *c = &cl[k];
-      if (c->fd < 0 || !c->playing || !c->audio || room(c) < 400) continue;
+      if (c->fd < 0 || !c->playing || !c->audio) continue;
+      if (room(c) < 400) { if (dumpt) fprintf(dumpt, "skip %d\n", k); continue; }
       au.seq = seq0; rtp(c, &au, c->ach, 8, 0, 0, out, n, ts, 1);
+      if (dumpt) fprintf(dumpt, "%u %u %d %d %d\n", now90k(), ts, n, k, room(c));
     }
+    if (dumpt) fprintf(dumpt, "x %u %u %d\n", now90k(), ts, n);
     au.seq = seq0 + 1; ts += n;
   }
 }
@@ -510,8 +597,10 @@ int main(int argc, char **argv) {
       *colon = 0; snprintf(user, sizeof user, "%s", a); snprintf(ha1, sizeof ha1, "%s", colon + 1);
       memset(colon + 1, 0, 32); /* hide it from the process list */
     } else if (!strcmp(argv[i], "-g") && i + 1 < argc) { mic_gain = atoi(argv[++i]); if (mic_gain < 0 || mic_gain > 100) mic_gain = 80; }
+    else if (!strcmp(argv[i], "-b") && i + 1 < argc) { boost = atoi(argv[++i]); if (boost < 1 || boost > 8) boost = 2; }
+    else if (!strcmp(argv[i], "-n")) no_audio = 1;
     else if (!strcmp(argv[i], "-l") && i + 2 < argc) { st[1].w = atoi(argv[++i]); st[1].h = atoi(argv[++i]); }
-    else { fprintf(stderr, "usage: video [-p port] [-a user:ha1] [-l width height] [-g mic gain 0-100]\n"); return 2; }
+    else { fprintf(stderr, "usage: video [-p port] [-a user:ha1] [-l width height] [-g mic gain 0-100] [-b boost 1-8] [-n]\n"); return 2; }
   }
   signal(SIGPIPE, SIG_IGN);
   signal(SIGTERM, on_term);
@@ -519,7 +608,7 @@ int main(int argc, char **argv) {
   for (int i = 0; i < 2; i++) random_bytes(&st[i].ssrc, 4);
 
   int sensor = open_sensor();
-  open_audio();
+  if (!no_audio) open_audio();
   open_encoder(&st[0], "/dev/video1");
   open_encoder(&st[1], "/dev/video2");
   for (unsigned i = 0; i < 2; i++) { struct sbuf b = buf(CAP, V4L2_MEMORY_MMAP, i); xioctl(sensor, S_QBUF, &b, "QBUF sensor"); }
@@ -533,13 +622,14 @@ int main(int argc, char **argv) {
   printf("RTSP on port %d: /high %ux%u, /low %ux%u, %s, %s\n", port, st[0].w, st[0].h, st[1].w, st[1].h, pcm >= 0 ? "with audio" : "no audio", user[0] ? "password required" : "NO password");
   fflush(stdout);
 
-  unsigned frame = 0;
+  unsigned frame = 0; pthread_t wt;
+  if (pthread_create(&wt, 0, writer, 0)) die("writer thread");
   for (;;) {
     struct pollfd pf[3 + MAXCLIENTS]; int who[MAXCLIENTS], n = 3;
     pf[0].fd = srv; pf[1].fd = sensor; pf[2].fd = pcm; /* poll skips a negative fd */
     for (int k = 0; k < MAXCLIENTS; k++) if (cl[k].fd >= 0) { who[n - 3] = k; pf[n++].fd = cl[k].fd; }
     for (int i = 0; i < n; i++) { pf[i].events = POLLIN; pf[i].revents = 0; }
-    if (stopping) { if (rec.f) mp4_close(&rec); return 0; }
+    if (stopping) { rec_close(1); pthread_join(wt, 0); return 0; }
     if (poll_old(pf, n) < 0) { if (errno == EINTR) continue; die("poll"); }
     if (pf[0].revents) {
       int c = accept(srv, 0, 0);
