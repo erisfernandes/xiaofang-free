@@ -93,17 +93,14 @@ state_json() {
   case "$1$2" in ''|*[!0-9]*) set -- 0 0 ;; esac   # never a word in the JSON: it broke the page on a new card
   c_total=$1 c_used=$2
   video=false; pidof video >/dev/null && video=true
-  # processor in use since the last look (the first look after starting: since start); memory used without the caches
-  set -- $(sed -n 's/^cpu  *//p' /proc/stat | head -n 1); tot=0; for v in "$@"; do tot=$((tot + v)); done; idle=$(($4 + ${5:-0}))
-  { read ptot pidle < $RUN/cpu; } 2>/dev/null; echo "$tot $idle" > $RUN/cpu
-  dt=$((tot - ${ptot:-0})); di=$((idle - ${pidle:-0})); cpu=0; [ $dt -gt 0 ] && cpu=$(( (dt - di) * 100 / dt ))
+  # memory used without the caches
   mt=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo); mf=$(sed -n 's/^MemFree: *\([0-9]*\).*/\1/p' /proc/meminfo)
   mb=$(sed -n 's/^Buffers: *\([0-9]*\).*/\1/p' /proc/meminfo); mc=$(sed -n 's/^Cached: *\([0-9]*\).*/\1/p' /proc/meminfo)
   mu=$(( ${mt:-0} - ${mf:-0} - ${mb:-0} - ${mc:-0} ))
   set -- x "$c_total" "$c_used"
-  printf '{"auth":true,"version":"1.4.1","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"cpu":%s,"mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
+  printf '{"auth":true,"version":"1.4.2","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"kernel":"%s","mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
     "$(je "$(get USER)")" "$(je "$(get HOSTNAME)")" $video "$(cat $RUN/ir 2>/dev/null)" "$(cat $RUN/led 2>/dev/null)" "$ip" "$(je "$ssid")" "${sig:-}" \
-    "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$cpu" "${mt:-0}" "$mu" "$(cat $RUN/md_last 2>/dev/null)" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
+    "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$(je "$(uname -r)")" "${mt:-0}" "$mu" "$(cat $RUN/md_last 2>/dev/null)" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
     "$(je "$(sed -n 's/^model=//p' /etc/miio/device.conf 2>/dev/null)")" "$(je "$(sed -n 's/^ISA_VERSION=//p' /etc/os-release 2>/dev/null)")"
   # config.txt read once with the shell's own read: a sed per key made every save take about 2 s on the camera
   first=1; seen=" "; cr=$(printf '\r')

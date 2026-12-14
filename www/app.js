@@ -2,7 +2,7 @@
 /* xiaofang-free settings page. Talks to cgi-bin/api. The password never travels in clear:
    the page sends md5(user:xiaofang-free:password) once when it is set, and a one-time proof to sign in. */
 
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 // a page kept by the browser from an older version with this newer code: fetch the page again, once (13/12/2026)
 if (document.querySelector('meta[name="xf-v"]')?.content !== '?v=' + VERSION && location.search !== '?v=' + VERSION) location.replace('?v=' + VERSION);
 const REALM = 'xiaofang-free';
@@ -53,7 +53,7 @@ const PT = {
   'User': 'Usuário', 'Password': 'Senha', 'Repeat the password': 'Repita a senha', 'Sign in': 'Entrar', 'Create': 'Criar', 'Sign out': 'Sair',
   'Status': 'Estado', 'Image': 'Imagem', 'Night vision and lights': 'Visão noturna e luzes', 'Video': 'Vídeo', 'Wi-Fi': 'Wi-Fi',
   'Date and time': 'Data e hora', 'System': 'Sistema', 'Refresh': 'Atualizar', 'Night vision': 'Visão noturna', 'Light': 'Luz',
-  'Address': 'Endereço', 'Camera time': 'Hora da câmera', 'Running for': 'Ligada há', 'Memory card': 'Cartão de memória', 'Recording': 'Gravação', 'Record': 'Gravar', 'Always': 'Sempre', 'By schedule': 'Por horário', 'On motion': 'Com movimento', 'From': 'Das', 'Until': 'Até', 'Quality': 'Qualidade', 'Free on the card': 'Livre no cartão', 'Recordings': 'Gravações', 'Keep': 'Manter', 'Microphone': 'Microfone', 'The card fills': 'Encher o cartão', 'Keep until': 'Manter até', 'Schedule': 'Horário', 'Day': 'Dia', 'All hours': 'Todas', 'Show more': 'Mostrar mais', '1 day': '1 dia', '3 days': '3 dias', '7 days': '7 dias', '14 days': '14 dias', '30 days': '30 dias', 'Leave free': 'Deixar livre', 'Download': 'Baixar', 'Motion': 'Movimento', 'Motion detection': 'Detectar movimento', 'Sensitivity': 'Sensibilidade', 'Medium': 'Média', 'High': 'Alta', 'Low': 'Baixa', 'Send to': 'Enviar para', 'An ntfy topic on the home network, over HTTP': 'Um tópico do ntfy na rede de casa, por HTTP', 'Test notice': 'Aviso de teste', 'Webhook of an automation, over HTTP': 'Webhook de uma automação, por HTTP', 'Send': 'Enviar', 'Last motion': 'Último movimento', 'None yet': 'Nenhum ainda', 'Notice sent.': 'Aviso enviado.', 'The notice did not go out.': 'O aviso não saiu.', 'Processor': 'Processador', 'Memory': 'Memória', '{1}% in use': '{1}% em uso',
+  'Address': 'Endereço', 'Camera time': 'Hora da câmera', 'Running for': 'Ligada há', 'Memory card': 'Cartão de memória', 'Recording': 'Gravação', 'Record': 'Gravar', 'Always': 'Sempre', 'By schedule': 'Por horário', 'On motion': 'Com movimento', 'From': 'Das', 'Until': 'Até', 'Quality': 'Qualidade', 'Free on the card': 'Livre no cartão', 'Recordings': 'Gravações', 'Keep': 'Manter', 'Microphone': 'Microfone', 'The card fills': 'Encher o cartão', 'Keep until': 'Manter até', 'Schedule': 'Horário', 'Day': 'Dia', 'All hours': 'Todas', 'Show more': 'Mostrar mais', '1 day': '1 dia', '3 days': '3 dias', '7 days': '7 dias', '14 days': '14 dias', '30 days': '30 dias', 'Leave free': 'Deixar livre', 'Download': 'Baixar', 'Motion': 'Movimento', 'Motion detection': 'Detectar movimento', 'Sensitivity': 'Sensibilidade', 'Medium': 'Média', 'High': 'Alta', 'Low': 'Baixa', 'Send to': 'Enviar para', 'An ntfy topic on the home network, over HTTP': 'Um tópico do ntfy na rede de casa, por HTTP', 'Test notice': 'Aviso de teste', 'Webhook of an automation, over HTTP': 'Webhook de uma automação, por HTTP', 'Send': 'Enviar', 'Last motion': 'Último movimento', 'None yet': 'Nenhum ainda', 'Notice sent.': 'Aviso enviado.', 'The notice did not go out.': 'O aviso não saiu.', 'Memory': 'Memória',
   'Video addresses': 'Endereços do vídeo', 'Brightness': 'Brilho', 'Contrast': 'Contraste', 'Saturation': 'Saturação', 'Sharpness': 'Nitidez',
   'Mirror': 'Espelhar', 'Upside down': 'De cabeça para baixo', 'Automatic': 'Automático', 'On': 'Ligada', 'Off': 'Desligada',
   'Status light': 'Luz de estado', 'Automatic: orange while connecting, blue on Wi-Fi.': 'Automático: laranja enquanto conecta, azul no Wi-Fi.',
@@ -226,7 +226,7 @@ function mostrar(j) {
   $('s-ligada').textContent = duracao(j.uptime || 0);
   $('s-cartao').textContent = j.card_total ? t('{1} of {2} used', tamanho(j.card_used), tamanho(j.card_total)) : '';
   $('m-url').value = j.cfg.MD_URL || ''; $('m-ha').value = j.cfg.MD_HA || ''; $('m-ultimo').textContent = j.md_last || t('None yet');
-  $('s-cpu').textContent = j.cpu == null ? '' : t('{1}% in use', j.cpu);
+  $('s-kernel').textContent = j.kernel || '';
   $('s-mem').textContent = j.mem_total ? t('{1} of {2} used', tamanho(j.mem_used), tamanho(j.mem_total)) : '';
   const box = $('enderecos'); box.replaceChildren();
   [['Main stream', 'high', '1920x1080'], ['Light stream', 'low', j.cfg.LOW || '960x540']].forEach(([nome, p, res]) => {
