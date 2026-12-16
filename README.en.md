@@ -11,6 +11,7 @@
 ## What it does
 
 - RTSP video with user and password: `rtsp://<address>/high` (1920x1080) and `/low` (960x540 or 480x270), with audio.
+- Page over HTTPS, with the camera's own certificate to install on the computer and the phone.
 - Its own page with login: image, night vision, lights, Wi-Fi, fixed or DHCP network, proxy, time zone and time server.
 - Motion notice from the chip's detector, to an ntfy on the home network and to a Home Assistant webhook.
 - Recording to the card in 5-minute MP4 pieces: always, by schedule or on motion, with days to keep and free space chosen on the page.
@@ -54,7 +55,7 @@ The camera's Linux is old and cannot be replaced. Put the camera on a separate n
 On Linux (or WSL), with the Bootlin ARM toolchain (armv5-eabi, uClibc):
 
 ```
-bash tools/montar.sh
+bash tools/build.sh
 ```
 
 The zip and tar come out in `dist/`.

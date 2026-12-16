@@ -8,7 +8,11 @@ RUN=/tmp/xf
 REALM=xiaofang-free
 mkdir -p $RUN
 
-get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tr -d '\r' | head -n 1; }
+CR=$(printf '\r')
+get() { # the shell's own read: each sed, tr or head costs about 60 ms on this camera
+  [ -f "$CONF" ] || return 0
+  while IFS= read -r l || [ -n "$l" ]; do case $l in "$1="*) l=${l#*=}; printf '%s\n' "${l%"$CR"}"; return ;; esac; done < "$CONF"
+}
 put() { # put KEY VALUE (VALUE already validated)
   # one writer at a time: two saves from the page at once both rewrote the file and one lost the other's keys
   # (the time zone vanished, 13/12/2026). mkdir is atomic; a lock older than a stuck request is taken over.
@@ -47,15 +51,19 @@ proof_ok() { # $1 proof = md5(HA1:nonce) for one valid nonce; that nonce is burn
   [ -n "$hit" ] || return 1
   grep -v "^$hit " $RUN/nonce > $RUN/nonce.new; mv $RUN/nonce.new $RUN/nonce
 }
-valid_in() { # $1 file, $2 clock now: the token's expiry is ahead
+valid_in() { # $1 file, $2 clock now: the token's expiry is ahead (shell builtins only: this runs on every request)
   [ -f "$1" ] || return 1
-  exp=$(sed -n "s/^$tok //p" "$1" | head -n 1)
-  [ -n "$exp" ] && [ "$exp" -gt "$2" ]
+  while read k e; do [ "$k" = "$tok" ] && { case $e in ''|*[!0-9]*) return 1 ;; esac; [ "$e" -gt "$2" ]; return; }; done < "$1"
+  return 1
 }
 session() {
-  tok=$(printf '%s' "$HTTP_COOKIE" | tr ';' '\n' | sed -n 's/^ *xf=\([0-9a-f]\{32\}\)$/\1/p' | head -n 1)
-  [ -n "$tok" ] || return 1
-  valid_in $RUN/sessions "$(up)" || valid_in $XF/sessions "$(now)"
+  tok=; o=$IFS; IFS=';'
+  for c in $HTTP_COOKIE; do c=${c# }; case $c in xf=*) [ -n "$tok" ] || tok=${c#xf=} ;; esac; done
+  IFS=$o
+  case $tok in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;; *) return 1 ;; esac
+  [ ${#tok} = 32 ] && case $tok in *[!0-9a-f]*) return 1 ;; esac || return 1
+  read u _ < /proc/uptime
+  valid_in $RUN/sessions "${u%%.*}" || valid_in $XF/sessions "$(now)"
 }
 start_session() {
   tok=$(rnd); [ ${#tok} = 32 ] || out "500 Internal Server Error" "{\"error\":\"random\"}"
@@ -63,13 +71,13 @@ start_session() {
   else f=$RUN/sessions; t=$(up); life=43200; age=; fi
   { [ -f $f ] && while read k e; do case $e in ''|*[!0-9]*) continue ;; esac; [ "$e" -gt "$t" ] && echo "$k $e"; done < $f; echo "$tok $((t + life))"; } | tail -n 8 > $f.new
   mv $f.new $f; chmod 600 $f
-  COOKIE="Set-Cookie: xf=$tok; Path=/$age; HttpOnly; SameSite=Strict\r\n"
+  COOKIE="Set-Cookie: xf=$tok; Path=/$age; HttpOnly; Secure; SameSite=Strict\r\n"
 }
 deny() { sleep 1; out "401 Unauthorized" "{\"auth\":false,\"setup\":$( [ -n "$(get HA1)" ] && echo false || echo true ),\"nonce\":\"$(new_nonce)\"$1}"; }
 
 # ---------- request ----------
 ACT=${QUERY_STRING%%&*}
-case "$ACT" in state|nonce|scan|log|login|setup|logout|set|time|password|action|update|recs|rec) ;; *) fail "unknown" ;; esac
+case "$ACT" in state|nonce|scan|log|login|setup|logout|set|time|password|action|update|recs|rec|cert) ;; *) fail "unknown" ;; esac
 if [ "$REQUEST_METHOD" = POST ]; then
   [ "$HTTP_X_XF" = 1 ] || fail "forbidden"   # a form on another site cannot send this header
   case "$CONTENT_LENGTH" in ''|*[!0-9]*) fail "length" ;; esac
@@ -83,25 +91,35 @@ ok() { printf '%s' "$1" | grep -Eq "$2"; }
 
 # ---------- state ----------
 state_json() {
-  set -- $(cat /proc/uptime); up=${1%%.*}
+  # shell builtins where possible: with the video encoding, every program started costs 0.05 to 0.15 s here
+  read up rest < /proc/uptime; up=${up%%.*}
   ip=$(ifconfig wlan0 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p')
   ssid=$(iwconfig wlan0 2>/dev/null | sed -n 's/.*ESSID:"\([^"]*\)".*/\1/p')
-  sig=$(sed -n 's/^ *wlan0: *[0-9]* *\([0-9]*\).*/\1/p' /proc/net/wireless 2>/dev/null)
+  sig=; while read a b c rest; do [ "$a" = wlan0: ] && sig=${c%.}; done < /proc/net/wireless
   # the card's line in df (the camera's df takes no path); a long device name can wrap it, so skip to the first number
   set -- $(df -k 2>/dev/null | grep " ${XF%/*}\$" | tail -n 1)
   while [ $# -gt 0 ]; do case $1 in *[!0-9]*) shift ;; *) break ;; esac; done
   case "$1$2" in ''|*[!0-9]*) set -- 0 0 ;; esac   # never a word in the JSON: it broke the page on a new card
   c_total=$1 c_used=$2
   video=false; pidof video >/dev/null && video=true
+  # what never changes while the camera runs, read once per boot
+  [ -s $RUN/static ] || printf '%s\n%s\n%s\n' "$(je "$(uname -r)")" "$(je "$(sed -n 's/^model=//p' /etc/miio/device.conf 2>/dev/null)")" "$(je "$(sed -n 's/^ISA_VERSION=//p' /etc/os-release 2>/dev/null)")" > $RUN/static
+  { read kern; read model; read stock; } < $RUN/static
   # memory used without the caches
-  mt=$(sed -n 's/^MemTotal: *\([0-9]*\).*/\1/p' /proc/meminfo); mf=$(sed -n 's/^MemFree: *\([0-9]*\).*/\1/p' /proc/meminfo)
-  mb=$(sed -n 's/^Buffers: *\([0-9]*\).*/\1/p' /proc/meminfo); mc=$(sed -n 's/^Cached: *\([0-9]*\).*/\1/p' /proc/meminfo)
+  while read k v rest; do case $k in MemTotal:) mt=$v ;; MemFree:) mf=$v ;; Buffers:) mb=$v ;; Cached:) mc=$v ;; esac; done < /proc/meminfo
   mu=$(( ${mt:-0} - ${mf:-0} - ${mb:-0} - ${mc:-0} ))
+  u=; hn=; sh_=; ir=; led=; mdl=
+  while IFS= read -r l || [ -n "$l" ]; do l=${l%"$CR"}
+    case $l in USER=*) [ -n "$u" ] || u=${l#*=} ;; HOSTNAME=*) [ -n "$hn" ] || hn=${l#*=} ;; SSH_HASH=*) [ -n "$sh_" ] || sh_=${l#*=} ;; esac
+  done < "$CONF"
+  case "$u$hn$ssid" in *[\\\"]*|*[[:cntrl:]]*) u=$(je "$u"); hn=$(je "$hn"); ssid=$(je "$ssid") ;; esac
+  sp=false; [ -n "$sh_" ] && sp=true
+  read ir 2>/dev/null < $RUN/ir; read led 2>/dev/null < $RUN/led; read mdl 2>/dev/null < $RUN/md_last
   set -- x "$c_total" "$c_used"
-  printf '{"auth":true,"version":"1.4.2","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"kernel":"%s","mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
-    "$(je "$(get USER)")" "$(je "$(get HOSTNAME)")" $video "$(cat $RUN/ir 2>/dev/null)" "$(cat $RUN/led 2>/dev/null)" "$ip" "$(je "$ssid")" "${sig:-}" \
-    "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$(je "$(uname -r)")" "${mt:-0}" "$mu" "$(cat $RUN/md_last 2>/dev/null)" "$( [ -n "$(get SSH_HASH)" ] && echo true || echo false )" \
-    "$(je "$(sed -n 's/^model=//p' /etc/miio/device.conf 2>/dev/null)")" "$(je "$(sed -n 's/^ISA_VERSION=//p' /etc/os-release 2>/dev/null)")"
+  printf '{"auth":true,"version":"1.4.4","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"kernel":"%s","mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
+    "$u" "$hn" $video "$ir" "$led" "$ip" "$ssid" "${sig:-}" \
+    "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$kern" "${mt:-0}" "$mu" "$mdl" "$sp" \
+    "$model" "$stock"
   # config.txt read once with the shell's own read: a sed per key made every save take about 2 s on the camera
   first=1; seen=" "; cr=$(printf '\r')
   while IFS= read -r line || [ -n "$line" ]; do
@@ -113,9 +131,10 @@ state_json() {
     [ $first = 1 ] || printf ','; first=0
     printf '"%s":"%s"' $k "$v"
   done < "$CONF"
-  for k in BRIGHTNESS CONTRAST SATURATION SHARPNESS; do   # not saved yet: the chip's current value
+  for k in BRIGHTNESS:brightness CONTRAST:contrast SATURATION:saturation SHARPNESS:sharpness; do   # not saved yet: the chip's current value
+    f=${k#*:}; k=${k%:*}
     case "$seen" in *" $k "*) continue ;; esac
-    r=$(cat /proc/isp/filter/$(echo $k | tr A-Z a-z) 2>/dev/null) && [ -n "$r" ] || continue
+    r=; read r 2>/dev/null < /proc/isp/filter/$f; case $r in ''|*[!0-9a-fx]*) continue ;; esac; r=$((r))   # the chip says 0x40
     [ $first = 1 ] || printf ','; first=0
     printf '"%s":"%d"' $k "$r"
   done
@@ -253,6 +272,11 @@ case "$ACT" in
     ls -l "$d" 2>/dev/null | sed -n 's/^[^ ]* *[0-9]* *[^ ]* *[^ ]* *\([0-9]*\) .* \([0-9_-]\{19\}\.mp4\)$/\2 \1/p' | sort -r | head -n 300 | { first=1
       while read f s; do [ $first = 1 ] || printf ','; first=0; printf '{"n":"%s","s":%s}' "$f" "$s"; done; }
     printf ']}\n'; exit 0 ;;
+  cert) # the page's HTTPS certificate (public part only), to install on a device and drop the "Not secure" warning
+    c=$XF/tls/tls.crt; [ -f "$c" ] || fail "Invalid value."
+    set -- $(ls -l "$c")
+    printf 'Status: 200 OK\r\nContent-Type: application/x-x509-ca-cert\r\nContent-Length: %s\r\nContent-Disposition: attachment; filename="xiaofang-free.crt"\r\nCache-Control: no-store\r\n\r\n' "$5"
+    cat "$c"; exit 0 ;;
   rec) # one piece, to download or play; the name is checked so nothing outside the folder is read
     f=${QUERY_STRING#rec&f=}; d=${XF%/*}/recordings
     ok "$f" '^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.mp4$' && [ -f "$d/$f" ] || fail "Invalid value."

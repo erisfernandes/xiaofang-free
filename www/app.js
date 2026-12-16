@@ -2,7 +2,7 @@
 /* xiaofang-free settings page. Talks to cgi-bin/api. The password never travels in clear:
    the page sends md5(user:xiaofang-free:password) once when it is set, and a one-time proof to sign in. */
 
-const VERSION = '1.4.2';
+const VERSION = '1.4.4';
 // a page kept by the browser from an older version with this newer code: fetch the page again, once (13/12/2026)
 if (document.querySelector('meta[name="xf-v"]')?.content !== '?v=' + VERSION && location.search !== '?v=' + VERSION) location.replace('?v=' + VERSION);
 const REALM = 'xiaofang-free';
@@ -64,7 +64,7 @@ const PT = {
   'Change password': 'Trocar a senha', 'The same user and password open this page and the video (RTSP).': 'O mesmo usuário e senha abrem esta página e o vídeo (RTSP).',
   'Restart the video': 'Reiniciar o vídeo', 'Restart the camera': 'Reiniciar a câmera', 'Restart': 'Reiniciar', 'Log': 'Registro',
   'Cancel': 'Cancelar', 'Confirm': 'Confirmar', 'Running': 'Rodando', 'Stopped': 'Parado', 'Day': 'Dia', 'Night': 'Noite',
-  'Not connected': 'Sem conexão', 'Saved.': 'Salvo.', 'Wrong user or password.': 'Usuário ou senha errados.',
+  'Not connected': 'Sem conexão', 'Saved.': 'Salvo.', 'HTTPS certificate': 'Certificado HTTPS', 'Download the certificate': 'Baixar o certificado', "The \"Not secure\" warning is expected: the connection is encrypted, but the certificate was made by the camera and the device does not know it. To remove it on Windows, download the certificate with the arrow and run once in PowerShell (only for your user): Import-Certificate -FilePath $HOME\\Downloads\\xiaofang-free.crt -CertStoreLocation Cert:\\CurrentUser\\Root. On iPhone, open the downloaded certificate, install the profile in Settings and turn on trust in General, About, Certificate Trust Settings. If the camera address changes, download and install it again.": "O aviso de \"Não seguro\" é esperado: a conexão é cifrada, mas o certificado foi feito pela câmera e o aparelho não o conhece. Para tirar o aviso no Windows, baixe o certificado pela seta e rode uma vez no PowerShell (vale só para o seu usuário): Import-Certificate -FilePath $HOME\\Downloads\\xiaofang-free.crt -CertStoreLocation Cert:\\CurrentUser\\Root. No iPhone, abra o certificado baixado, instale o perfil em Ajustes e ligue a confiança em Geral, Sobre, Confiança nos Certificados. Se o endereço da câmera mudar, baixe e instale de novo.", 'Saving...': 'Salvando...', 'Wrong user or password.': 'Usuário ou senha errados.',
   'The passwords are different.': 'As senhas são diferentes.',
   'The camera did not answer.': 'A câmera não respondeu.', 'Password changed.': 'Senha trocada.', 'Copied.': 'Copiado.', 'Copy': 'Copiar',
   'Restart the camera now?': 'Reiniciar a câmera agora?', 'The camera is restarting. Wait 1 minute.': 'A câmera está reiniciando. Espere 1 minuto.',
@@ -83,51 +83,51 @@ const t = (s, ...v) => (DIC[s] || s).replace(/\{(\d)\}/g, (_, i) => v[i - 1]);
 const $ = id => document.getElementById(id);
 document.documentElement.lang = DIC === PT ? 'pt-BR' : 'en';
 document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
-$('idioma').value = LANG;
-$('idioma').onchange = e => { e.target.value ? localStorage.setItem('xf-lang', e.target.value) : localStorage.removeItem('xf-lang'); location.reload(); };
+$('lang-select').value = LANG;
+$('lang-select').onchange = e => { e.target.value ? localStorage.setItem('xf-lang', e.target.value) : localStorage.removeItem('xf-lang'); location.reload(); };
 // ---------- balloon: one element fixed to the window, so no panel or list can hide it ----------
-const dica = Object.assign(document.createElement('div'), { id: 'dica', hidden: true }); dica.setAttribute('role', 'tooltip'); document.body.append(dica);
-function mostrarDica(e) {
-  const alvo = e.target.closest?.('[data-dica]'); if (!alvo) return;
-  dica.textContent = alvo.dataset.dica; dica.hidden = false;
-  const a = alvo.getBoundingClientRect(), d = dica.getBoundingClientRect(), m = 8;
-  const embaixo = a.bottom + m + d.height <= innerHeight;   // below when it fits, above otherwise
-  dica.style.top = (embaixo ? a.bottom + m : a.top - m - d.height) + 'px';
-  dica.style.left = Math.max(m, Math.min(a.right - d.width, innerWidth - m - d.width)) + 'px';   // right-aligned, kept inside the window
+const tip = Object.assign(document.createElement('div'), { id: 'tip', hidden: true }); tip.setAttribute('role', 'tooltip'); document.body.append(tip);
+function showTip(e) {
+  const alvo = e.target.closest?.('[data-tip]'); if (!alvo) return;
+  tip.textContent = alvo.dataset.tip; tip.hidden = false;
+  const a = alvo.getBoundingClientRect(), d = tip.getBoundingClientRect(), m = 8;
+  const below = a.bottom + m + d.height <= innerHeight;   // below when it fits, above otherwise
+  tip.style.top = (below ? a.bottom + m : a.top - m - d.height) + 'px';
+  tip.style.left = Math.max(m, Math.min(a.right - d.width, innerWidth - m - d.width)) + 'px';   // right-aligned, kept inside the window
 }
-function esconderDica(e) { if (!e.relatedTarget?.closest?.('[data-dica]') || e.type === 'scroll') dica.hidden = true; }
-document.addEventListener('pointerover', mostrarDica); document.addEventListener('focusin', mostrarDica);
-document.addEventListener('pointerout', esconderDica); document.addEventListener('focusout', esconderDica);
-addEventListener('scroll', esconderDica, true);
-document.querySelectorAll('[data-dica-t]').forEach(e => { e.dataset.dica = t(e.dataset.dicaT); e.setAttribute('aria-label', e.dataset.dica); });
+function hideTip(e) { if (!e.relatedTarget?.closest?.('[data-tip]') || e.type === 'scroll') tip.hidden = true; }
+document.addEventListener('pointerover', showTip); document.addEventListener('focusin', showTip);
+document.addEventListener('pointerout', hideTip); document.addEventListener('focusout', hideTip);
+addEventListener('scroll', hideTip, true);
+document.querySelectorAll('[data-tip-t]').forEach(e => { e.dataset.tip = t(e.dataset.tipT); e.setAttribute('aria-label', e.dataset.tip); });
 // focus ring only while moving with Tab
-addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('tecla'); });
-addEventListener('pointerdown', () => document.documentElement.classList.remove('tecla'));
-$('versao').textContent = 'xiaofang-free ' + VERSION;
+addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.classList.add('key-hint'); });
+addEventListener('pointerdown', () => document.documentElement.classList.remove('key-hint'));
+$('ver-txt').textContent = 'xiaofang-free ' + VERSION;
 
-// ---------- list in the page style: wraps each select.campo, the select keeps the value ----------
-function escolha(sel) {
-  const box = document.createElement('div'), bt = document.createElement('button'), txt = document.createElement('span'), lista = document.createElement('div');
-  box.className = 'escolha'; bt.type = 'button'; bt.className = 'campo escolher'; bt.setAttribute('aria-haspopup', 'listbox'); bt.setAttribute('aria-expanded', 'false');
+// ---------- list in the page style: wraps each select.field, the select keeps the value ----------
+function choice(sel) {
+  const box = document.createElement('div'), bt = document.createElement('button'), txt = document.createElement('span'), list = document.createElement('div');
+  box.className = 'choice'; bt.type = 'button'; bt.className = 'field choose'; bt.setAttribute('aria-haspopup', 'listbox'); bt.setAttribute('aria-expanded', 'false');
   bt.innerHTML = '<svg class="i"><use href="#i-down"/></svg>'; bt.prepend(txt);
-  lista.className = 'flutua'; lista.setAttribute('role', 'listbox'); lista.hidden = true;
-  sel.replaceWith(box); box.append(sel, bt, lista);
-  const fechar = () => { lista.hidden = true; bt.setAttribute('aria-expanded', 'false'); };
-  sel.atualizar = () => { txt.textContent = sel.selectedOptions[0]?.textContent || ''; };
+  list.className = 'floating'; list.setAttribute('role', 'listbox'); list.hidden = true;
+  sel.replaceWith(box); box.append(sel, bt, list);
+  const closeDlg = () => { list.hidden = true; bt.setAttribute('aria-expanded', 'false'); };
+  sel.refresh = () => { txt.textContent = sel.selectedOptions[0]?.textContent || ''; };
   bt.onclick = () => {
-    if (!lista.hidden) return fechar();
-    lista.replaceChildren(...[...sel.options].map(o => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'opcao'; b.setAttribute('role', 'option');
+    if (!list.hidden) return closeDlg();
+    list.replaceChildren(...[...sel.options].map(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.setAttribute('role', 'option');
       b.textContent = o.textContent; b.setAttribute('aria-selected', o.value === sel.value);
-      b.onclick = () => { fechar(); bt.focus(); if (sel.value !== o.value) { sel.value = o.value; sel.atualizar(); sel.dispatchEvent(new Event('change')); } };
+      b.onclick = () => { closeDlg(); bt.focus(); if (sel.value !== o.value) { sel.value = o.value; sel.refresh(); sel.dispatchEvent(new Event('change')); } };
       return b;
     }));
-    lista.hidden = false; bt.setAttribute('aria-expanded', 'true');
-    (lista.querySelector('[aria-selected="true"]') || lista.firstChild)?.focus();
+    list.hidden = false; bt.setAttribute('aria-expanded', 'true');
+    (list.querySelector('[aria-selected="true"]') || list.firstChild)?.focus();
   };
-  box.addEventListener('keydown', e => { if (e.key === 'Escape') { fechar(); bt.focus(); } });
-  document.addEventListener('click', e => { if (!box.contains(e.target)) fechar(); });
-  sel.atualizar();
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDlg(); bt.focus(); } });
+  document.addEventListener('click', e => { if (!box.contains(e.target)) closeDlg(); });
+  sel.refresh();
 }
 
 // ---------- talking to the camera ----------
@@ -137,200 +137,205 @@ async function api(what, body) {
   let r;
   try { r = await fetch('cgi-bin/api?' + what, op); } catch { throw new Error(t('The camera did not answer.')); }
   const j = await r.json().catch(() => ({ error: 'The camera did not answer.' }));   // broken answer: an error, never a stuck page
-  if (r.status === 401) { mostrarEntrar(j); throw new Error(''); }
+  if (r.status === 401) { showSignin(j); throw new Error(''); }
   if (!r.ok || j.error) throw new Error(j.error ? t(j.error) : t('The camera did not answer.'));
   return j;
 }
-let avisoTimer;
-function aviso(msg, ruim) {
+let noticeTimer;
+function notice(msg, bad) {
   if (!msg) return;
-  const a = $('aviso'); a.innerHTML = `<svg class="i"><use href="#i-${ruim ? 'alerta' : 'ok'}"/></svg><span></span>`;
-  a.lastChild.textContent = msg; a.classList.toggle('ruim', !!ruim);
-  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => { a.textContent = ''; }, 3000);
+  const a = $('notice'); a.innerHTML = `<svg class="i"><use href="#i-${bad ? 'warning' : 'ok'}"/></svg><span></span>`;
+  a.lastChild.textContent = msg; a.classList.toggle('bad', !!bad);
+  clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { a.textContent = ''; }, 3000);
 }
-const falha = e => aviso(e.message, true);
-function confirmar(msg) {
-  const d = $('confirma'); $('confirma-txt').textContent = msg; d.showModal();
-  return new Promise(ok => d.querySelectorAll('button').forEach(b => { b.onclick = () => { d.close(); ok(b.value === 'sim'); }; }));
+const fail = e => notice(e.message, true);
+function askConfirm(msg) {
+  const d = $('confirm-dlg'); $('confirm-txt').textContent = msg; d.showModal();
+  return new Promise(ok => d.querySelectorAll('button').forEach(b => { b.onclick = () => { d.close(); ok(b.value === 'yes'); }; }));
 }
-const semAspas = s => !/["\\\n\r]/.test(s);
+const noQuotes = s => !/["\\\n\r]/.test(s);
 
 // ---------- sign in / first access ----------
-let estado = {}, nonce = '';
-function tirarSplash() { const s = $('splash'); if (s && !s.classList.contains('sai')) { s.classList.add('sai'); setTimeout(() => s.remove(), 400); } }
-function mostrarEntrar(j) {
-  tirarSplash();
+let camState = {}, nonce = '';
+function hideSplash() { const s = $('splash'); if (s && !s.classList.contains('leaving')) { s.classList.add('leaving'); setTimeout(() => s.remove(), 400); } }
+function showSignin(j) {
+  hideSplash();
   nonce = j.nonce || '';
-  $('sistema').hidden = true; $('entrar').hidden = false;
-  const criar = !!j.setup;
-  $('entrar').dataset.criar = criar ? '1' : '';
-  $('entrar-msg').textContent = criar ? t('Create the user and password for this camera.') : '';
-  $('entrar-msg').hidden = !criar;
-  $('e-bt').textContent = t(criar ? 'Create' : 'Sign in');
-  $('e-pass2-l').hidden = !criar; $('e-pass2').required = criar;
-  $('e-pass').autocomplete = criar ? 'new-password' : 'current-password';
+  $('system').hidden = true; $('signin').hidden = false;
+  const create = !!j.setup;
+  $('signin').dataset.create = create ? '1' : '';
+  $('signin-msg').textContent = create ? t('Create the user and password for this camera.') : '';
+  $('signin-msg').hidden = !create;
+  $('e-bt').textContent = t(create ? 'Create' : 'Sign in');
+  $('e-pass2-l').hidden = !create; $('e-pass2').required = create;
+  $('e-pass').autocomplete = create ? 'new-password' : 'current-password';
   $('e-user').focus();
 }
-$('form-entrar').onsubmit = async ev => {
+$('form-signin').onsubmit = async ev => {
   ev.preventDefault();
-  const u = $('e-user').value.trim(), p = $('e-pass').value, erro = $('e-erro');
-  erro.textContent = '';
-  if (!/^[A-Za-z0-9._-]{1,32}$/.test(u)) { erro.textContent = t('Wrong user or password.'); return; }
+  const u = $('e-user').value.trim(), p = $('e-pass').value, err = $('e-error');
+  err.textContent = '';
+  if (!/^[A-Za-z0-9._-]{1,32}$/.test(u)) { err.textContent = t('Wrong user or password.'); return; }
   const ha1 = md5(u + ':' + REALM + ':' + p), bt = $('e-bt');
-  bt.disabled = true; bt.classList.add('carregando');
+  bt.disabled = true; bt.classList.add('loading');
   try {
-    if ($('entrar').dataset.criar) {
-      if (p !== $('e-pass2').value) { erro.textContent = t('The passwords are different.'); return; }
-      await api('setup', { user: u, ha1, keep: $('e-lembrar').checked ? 1 : 0 });
-    } else await api('login', { user: u, proof: md5(ha1 + ':' + nonce), keep: $('e-lembrar').checked ? 1 : 0 });
+    if ($('signin').dataset.create) {
+      if (p !== $('e-pass2').value) { err.textContent = t('The passwords are different.'); return; }
+      await api('setup', { user: u, ha1, keep: $('e-remember').checked ? 1 : 0 });
+    } else await api('login', { user: u, proof: md5(ha1 + ':' + nonce), keep: $('e-remember').checked ? 1 : 0 });
     $('e-pass').value = $('e-pass2').value = '';
-    await carregar();
+    await load();
   } catch (e) {
-    erro.textContent = e.message || t('Wrong user or password.');
+    err.textContent = e.message || t('Wrong user or password.');
     api('state').catch(() => {}); // fresh nonce
-  } finally { bt.disabled = false; bt.classList.remove('carregando'); }
+  } finally { bt.disabled = false; bt.classList.remove('loading'); }
 };
-$('sair').onclick = () => api('logout', { x: 1 }).finally(() => location.reload());
+$('signout').onclick = () => api('logout', { x: 1 }).finally(() => location.reload());
 
 // ---------- pages ----------
 document.querySelectorAll('.cat').forEach(b => b.onclick = () => {
   document.querySelectorAll('.cat').forEach(x => x.removeAttribute('aria-current'));
   b.setAttribute('aria-current', 'page');
-  document.querySelectorAll('.pagina').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
-  if (b.dataset.p === 'sistema') lerLog();
-  if (b.dataset.p === 'gravacao') lerGravacoes();
-  abrirMenu(false);
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
+  if (b.dataset.p === 'system') readLog();
+  if (b.dataset.p === 'recording') readRecs();
+  openMenu(false);
 });
-function abrirMenu(sim) { if (sim) scrollTo(0, 0);   // in the home screen app the page scrolls and the bar with it: the menu opens under the bar
-  $('menu').classList.toggle('aberto', sim); $('abre-menu').setAttribute('aria-expanded', sim); }
-$('abre-menu').onclick = () => abrirMenu(!$('menu').classList.contains('aberto'));
-document.addEventListener('click', e => { if (!e.target.closest('#menu, #abre-menu')) abrirMenu(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') abrirMenu(false); });
+function openMenu(yes) { if (yes) scrollTo(0, 0);   // in the home screen app the page scrolls and the bar with it: the menu opens under the bar
+  $('menu').classList.toggle('open', yes); $('menu-btn').setAttribute('aria-expanded', yes); }
+$('menu-btn').onclick = () => openMenu(!$('menu').classList.contains('open'));
+document.addEventListener('click', e => { if (!e.target.closest('#menu, #menu-btn')) openMenu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') openMenu(false); });
 
-function duracao(s) {
+function duration(s) {
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return (d ? d + 'd ' : '') + (d || h ? h + 'h ' : '') + m + 'min';
 }
-const tamanho = kb => kb >= 1048576 ? new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 }).format(kb / 1048576) + ' GB' : Math.round(kb / 1024) + ' MB';
+const size = kb => kb >= 1048576 ? new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 }).format(kb / 1048576) + ' GB' : Math.round(kb / 1024) + ' MB';
 
-function mostrar(j) {
-  tirarSplash();
-  estado = j;
-  $('entrar').hidden = true; $('sistema').hidden = false;
-  $('b-nome').textContent = j.name || '';
-  $('s-noite').textContent = t(j.ir === 'night' ? 'Night' : 'Day');
-  document.body.style.setProperty('--luz', { blue: '#3d8bff', orange: '#ff9a1f' }[j.led] || '#14171d');
+function render(j) {
+  hideSplash();
+  camState = j;
+  $('signin').hidden = true; $('system').hidden = false;
+  $('b-name').textContent = j.name || '';
+  $('s-night').textContent = t(j.ir === 'night' ? 'Night' : 'Day');
+  document.body.style.setProperty('--lamp', { blue: '#3d8bff', orange: '#ff9a1f' }[j.led] || '#14171d');
   $('s-wifi').textContent = j.ssid ? j.ssid + (j.signal ? ' - ' + t('Signal {1}%', j.signal) : '') : t('Not connected');
   $('s-ip').textContent = j.ip || '';
-  $('s-hora').textContent = $('h-agora').textContent = j.time || '';
-  $('s-ligada').textContent = duracao(j.uptime || 0);
-  $('s-cartao').textContent = j.card_total ? t('{1} of {2} used', tamanho(j.card_used), tamanho(j.card_total)) : '';
-  $('m-url').value = j.cfg.MD_URL || ''; $('m-ha').value = j.cfg.MD_HA || ''; $('m-ultimo').textContent = j.md_last || t('None yet');
+  $('s-time').textContent = $('h-now').textContent = j.time || '';
+  $('s-uptime').textContent = duration(j.uptime || 0);
+  $('s-card').textContent = j.card_total ? t('{1} of {2} used', size(j.card_used), size(j.card_total)) : '';
+  $('m-url').value = j.cfg.MD_URL || ''; $('m-ha').value = j.cfg.MD_HA || ''; $('m-last').textContent = j.md_last || t('None yet');
   $('s-kernel').textContent = j.kernel || '';
-  $('s-mem').textContent = j.mem_total ? t('{1} of {2} used', tamanho(j.mem_used), tamanho(j.mem_total)) : '';
-  const box = $('enderecos'); box.replaceChildren();
-  [['Main stream', 'high', '1920x1080'], ['Light stream', 'low', j.cfg.LOW || '960x540']].forEach(([nome, p, res]) => {
+  $('s-mem').textContent = j.mem_total ? t('{1} of {2} used', size(j.mem_used), size(j.mem_total)) : '';
+  const box = $('addresses'); box.replaceChildren();
+  [['Main stream', 'high', '1920x1080'], ['Light stream', 'low', j.cfg.LOW || '960x540']].forEach(([label, p, res]) => {
     const url = 'rtsp://' + location.hostname + '/' + p, c = document.createElement('div'), s = document.createElement('span'), code = document.createElement('code'), b = document.createElement('button');
-    c.className = 'acesso'; s.textContent = t(nome) + ' - ' + res; code.textContent = url;
-    b.className = 'mini'; b.type = 'button'; b.dataset.dica = t('Copy'); b.setAttribute('aria-label', t('Copy'));
+    c.className = 'access'; s.textContent = t(label) + ' - ' + res; code.textContent = url;
+    b.className = 'mini'; b.type = 'button'; b.dataset.tip = t('Copy'); b.setAttribute('aria-label', t('Copy'));
     b.innerHTML = '<svg class="i"><use href="#i-copy"/></svg>';
-    b.onclick = () => navigator.clipboard.writeText(url).then(() => aviso(t('Copied.')), () => aviso(url));
+    b.onclick = () => navigator.clipboard.writeText(url).then(() => notice(t('Copied.')), () => notice(url));
     c.append(s, code, b); box.append(c);
   });
   // settings
-  document.querySelectorAll('.faixa').forEach(f => { f.value = j.cfg[f.dataset.k] ?? f.max / 2; pintar(f); });
-  document.querySelectorAll('.chave').forEach(c => c.setAttribute('aria-checked', (j.cfg[c.dataset.k] ?? (c.dataset.k === 'OSD' ? '1' : '0')) === '1'));
+  document.querySelectorAll('.slider').forEach(f => { f.value = j.cfg[f.dataset.k] ?? f.max / 2; paint(f); });
+  document.querySelectorAll('.switch-ctl').forEach(c => c.setAttribute('aria-checked', (j.cfg[c.dataset.k] ?? (c.dataset.k === 'OSD' ? '1' : '0')) === '1'));
   document.querySelectorAll('select[data-k]').forEach(s => { s.value = j.cfg[s.dataset.k] || s.options[0].value; });
-  $('w-ssid').value = j.cfg.WIFI_SSID || ''; $('w-nome').value = j.cfg.HOSTNAME || '';
+  $('w-ssid').value = j.cfg.WIFI_SSID || ''; $('w-name').value = j.cfg.HOSTNAME || '';
   const tz = j.cfg.TZ || 'UTC0';   // a zone written by hand in config.txt still shows
   if (![...$('h-tz').options].some(o => o.value === tz)) $('h-tz').append(new Option(tz, tz));
   $('h-tz').value = tz;
-  document.querySelectorAll('select.campo').forEach(s => s.atualizar?.()); horario(); $('h-ntp').value = j.cfg.NTP || '';
-  $('sobre-ver').textContent = VERSION;
-  $('sobre-cam').textContent = [MODELOS[j.model] || j.model, j.stock && t('Xiaomi firmware {1}', j.stock)].filter(Boolean).join(' - ');
-  if (document.activeElement !== $('s-user') && !$('modal-usuario').open) $('s-user').value = j.user || '';   // never over what is being typed
-  $('ssh-alterar-l').hidden = !j.ssh_pass;
+  document.querySelectorAll('select.field').forEach(s => s.refresh?.()); timeWindow(); $('h-ntp').value = j.cfg.NTP || '';
+  $('about-ver').textContent = VERSION;
+  $('about-cam').textContent = [MODELS[j.model] || j.model, j.stock && t('Xiaomi firmware {1}', j.stock)].filter(Boolean).join(' - ');
+  if (document.activeElement !== $('s-user') && !$('modal-user').open) $('s-user').value = j.user || '';   // never over what is being typed
+  $('ssh-change-l').hidden = !j.ssh_pass;
   ['NET_IP', 'NET_MASK', 'NET_GW', 'NET_DNS', 'PROXY'].forEach(k => { $('n-' + k).value = j.cfg[k] || ''; });
-  modoRede();
+  netMode();
 }
-function modoRede() { const fixo = $('n-modo').value === 'manual'; document.querySelectorAll('.so-fixo').forEach(l => { l.hidden = !fixo; }); $('n-NET_IP').required = $('n-NET_MASK').required = fixo; }
+function netMode() { const pinned = $('n-mode').value === 'manual'; document.querySelectorAll('.fixed-only').forEach(l => { l.hidden = !pinned; }); $('n-NET_IP').required = $('n-NET_MASK').required = pinned; }
 // right after a restart the camera can miss the first answers: try again quietly before showing an error
-async function carregar(vez = 0) {
-  try { const j = await api('state'); if (j.auth) mostrar(j); }
+async function load(attempt = 0) {
+  try { const j = await api('state'); if (j.auth) render(j); }
   catch (e) {
     if (!e.message) return;
-    if (vez < 4) { await new Promise(r => setTimeout(r, 3000)); return carregar(vez + 1); }
-    if ($('splash')) mostrarEntrar({}); falha(e);   // no answer on opening: the sign-in screen, never a stuck splash
+    if (attempt < 4) { await new Promise(r => setTimeout(r, 3000)); return load(attempt + 1); }
+    if ($('splash')) showSignin({}); fail(e);   // no answer on opening: the sign-in screen, never a stuck splash
   }
 }
-$('atualizar').onclick = () => carregar();
+$('refresh').onclick = () => load();
 
-function pintar(f) { f.nextElementSibling.value = f.value; f.style.setProperty('--p', f.value / f.max * 100); }
-const salvar = obj => api('set', obj).then(j => { aviso(t('Saved.')); mostrar(j); }).catch(e => { falha(e); carregar(); });
-document.querySelectorAll('.faixa').forEach(f => {
-  f.oninput = () => pintar(f);
-  f.onchange = () => salvar({ [f.dataset.k]: f.value });
+function paint(f) { f.nextElementSibling.value = f.value; f.style.setProperty('--p', f.value / f.max * 100); }
+// the toast shows at once that the camera is working, then turns into the answer: a save takes up to a few seconds
+function saving() {
+  const a = $('notice'); clearTimeout(noticeTimer);
+  a.innerHTML = '<span class="spin"></span><span></span>'; a.lastChild.textContent = t('Saving...'); a.classList.remove('bad');
+}
+const save = obj => { saving(); return api('set', obj).then(j => { notice(t('Saved.')); render(j); }).catch(e => { fail(e); load(); }); };
+document.querySelectorAll('.slider').forEach(f => {
+  f.oninput = () => paint(f);
+  f.onchange = () => save({ [f.dataset.k]: f.value });
 });
-document.querySelectorAll('.chave').forEach(c => c.onclick = () => {
+document.querySelectorAll('.switch-ctl').forEach(c => c.onclick = () => {
   const v = c.getAttribute('aria-checked') === 'true' ? '0' : '1';
-  if (c.dataset.k === 'SSH' && v === '1' && !estado.ssh_pass) { senhaSsh(true); return; }   // first time: create the password, then it turns on
+  if (c.dataset.k === 'SSH' && v === '1' && !camState.ssh_pass) { sshPasswd(true); return; }   // first time: create the password, then it turns on
   c.setAttribute('aria-checked', v === '1');
-  salvar(c.dataset.k === 'MD' ? { MD: v, MD_LANG: DIC === PT ? 'pt' : 'en' } : { [c.dataset.k]: v });   // the notice goes out in the page's language
+  save(c.dataset.k === 'MD' ? { MD: v, MD_LANG: DIC === PT ? 'pt' : 'en' } : { [c.dataset.k]: v });   // the notice goes out in the page's language
 });
-document.querySelectorAll('select[data-k]:not([data-junto])').forEach(s => s.onchange = () => salvar({ [s.dataset.k]: s.value }));
+document.querySelectorAll('select[data-k]:not([data-pair])').forEach(s => s.onchange = () => save({ [s.dataset.k]: s.value }));
 
 // Wi-Fi
-$('procurar').onclick = async () => {
-  const tb = $('redes'); $('redes-painel').hidden = false; tb.innerHTML = '<tr><td class="fraco"></td></tr>'; tb.querySelector('td').textContent = t('Searching...');
+$('search-btn').onclick = async () => {
+  const tb = $('networks'); $('networks-panel').hidden = false; tb.innerHTML = '<tr><td class="muted"></td></tr>'; tb.querySelector('td').textContent = t('Searching...');
   try {
     const j = await api('scan'); tb.replaceChildren();
-    if (!j.nets.length) { tb.innerHTML = '<tr><td class="fraco"></td></tr>'; tb.querySelector('td').textContent = t('No network found.'); return; }
+    if (!j.nets.length) { tb.innerHTML = '<tr><td class="muted"></td></tr>'; tb.querySelector('td').textContent = t('No network found.'); return; }
     j.nets.forEach(n => {
       const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td'), bt = document.createElement('button');
-      a.textContent = n.ssid; b.className = 'fraco'; b.textContent = t('Signal {1}%', n.signal); c.className = 'fim-col';
-      bt.className = 'botao calmo'; bt.type = 'button'; bt.textContent = t('Use'); bt.onclick = () => { $('w-ssid').value = n.ssid; $('w-pass').focus(); };
+      a.textContent = n.ssid; b.className = 'muted'; b.textContent = t('Signal {1}%', n.signal); c.className = 'end-col';
+      bt.className = 'btn quiet'; bt.type = 'button'; bt.textContent = t('Use'); bt.onclick = () => { $('w-ssid').value = n.ssid; $('w-pass').focus(); };
       c.append(bt); tr.append(a, b, c); tb.append(tr);
     });
-  } catch (e) { $('redes-painel').hidden = true; falha(e); }
+  } catch (e) { $('networks-panel').hidden = true; fail(e); }
 };
 $('form-wifi').onsubmit = async ev => {
   ev.preventDefault();
   const ssid = $('w-ssid').value, pass = $('w-pass').value;
-  if (!semAspas(ssid) || !semAspas(pass)) { aviso('" \\', true); return; }
-  if (!await confirmar(t('Save the Wi-Fi and restart the camera? If the data is wrong, put wifi.txt on the card to fix it.'))) return;
+  if (!noQuotes(ssid) || !noQuotes(pass)) { notice('" \\', true); return; }
+  if (!await askConfirm(t('Save the Wi-Fi and restart the camera? If the data is wrong, put wifi.txt on the card to fix it.'))) return;
   const o = { WIFI_SSID: ssid, WIFI_PASS: pass };
-  try { await api('set', o); await api('action', { do: 'reboot' }); aviso(t('The camera is restarting. Wait 1 minute.')); } catch (e) { falha(e); }
+  try { await api('set', o); await api('action', { do: 'reboot' }); notice(t('The camera is restarting. Wait 1 minute.')); } catch (e) { fail(e); }
 };
 
 // fields save by themselves when they lose focus with a new value
-$('w-nome').onchange = e => { if (e.target.reportValidity()) salvar({ HOSTNAME: e.target.value.trim() }); };
+$('w-name').onchange = e => { if (e.target.reportValidity()) save({ HOSTNAME: e.target.value.trim() }); };
 // network: applied at boot, so saving restarts the camera
-$('n-modo').addEventListener('change', modoRede);
-$('form-rede').onsubmit = async ev => {
+$('n-mode').addEventListener('change', netMode);
+$('form-net').onsubmit = async ev => {
   ev.preventDefault();
-  if (!await confirmar(t('Save the network and restart the camera? If the camera does not come back, remove the card, delete the NET_ lines from xiaofang/config.txt and put the card back.'))) return;
-  const o = { NET_MODE: $('n-modo').value, PROXY: $('n-PROXY').value.trim() };
+  if (!await askConfirm(t('Save the network and restart the camera? If the camera does not come back, remove the card, delete the NET_ lines from xiaofang/config.txt and put the card back.'))) return;
+  const o = { NET_MODE: $('n-mode').value, PROXY: $('n-PROXY').value.trim() };
   if (o.NET_MODE === 'manual') ['NET_IP', 'NET_MASK', 'NET_GW', 'NET_DNS'].forEach(k => { o[k] = $('n-' + k).value.trim(); });
-  try { await api('set', o); await api('action', { do: 'reboot' }); aviso(t('The camera is restarting. Wait 1 minute.')); } catch (e) { falha(e); }
+  try { await api('set', o); await api('action', { do: 'reboot' }); notice(t('The camera is restarting. Wait 1 minute.')); } catch (e) { fail(e); }
 };
 // SSH password: only the MD5 crypt leaves the page
-function senhaSsh(ligar) {
-  const f = $('form-ssh'); f.dataset.ligar = ligar ? '1' : '';
-  $('ssh-ok').textContent = t(ligar ? 'Turn on' : 'Save');
-  $('ssh-titulo').textContent = t(ligar ? 'Create the SSH password' : 'Change the SSH password');
+function sshPasswd(enable) {
+  const f = $('form-ssh'); f.dataset.enable = enable ? '1' : '';
+  $('ssh-ok').textContent = t(enable ? 'Turn on' : 'Save');
+  $('ssh-title').textContent = t(enable ? 'Create the SSH password' : 'Change the SSH password');
   $('modal-ssh').showModal(); $('ssh-pass').focus();
 }
-function fecharSsh() { $('modal-ssh').close(); $('ssh-pass').value = $('ssh-pass2').value = ''; }
-$('ssh-alterar').onclick = () => senhaSsh(false);
-$('ssh-cancelar').onclick = fecharSsh;
+function closeSsh() { $('modal-ssh').close(); $('ssh-pass').value = $('ssh-pass2').value = ''; }
+$('ssh-change').onclick = () => sshPasswd(false);
+$('ssh-cancel').onclick = closeSsh;
 $('form-ssh').onsubmit = async ev => {
   ev.preventDefault();
-  if ($('ssh-pass').value !== $('ssh-pass2').value) { aviso(t('The passwords are different.'), true); return; }
-  const sal = [...crypto.getRandomValues(new Uint8Array(8))].map(x => './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[x & 63]).join('');
-  const o = { SSH_HASH: md5crypt($('ssh-pass').value, sal) }; if (ev.target.dataset.ligar) o.SSH = '1';
-  const bt = $('ssh-ok'); bt.disabled = true; bt.classList.add('carregando');   // the first start makes the host key: several seconds
-  try { const j = await api('set', o); fecharSsh(); aviso(t('Password set.')); mostrar(j); } catch (e) { falha(e); }
-  finally { bt.disabled = false; bt.classList.remove('carregando'); }
+  if ($('ssh-pass').value !== $('ssh-pass2').value) { notice(t('The passwords are different.'), true); return; }
+  const saltStr = [...crypto.getRandomValues(new Uint8Array(8))].map(x => './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[x & 63]).join('');
+  const o = { SSH_HASH: md5crypt($('ssh-pass').value, saltStr) }; if (ev.target.dataset.enable) o.SSH = '1';
+  const bt = $('ssh-ok'); bt.disabled = true; bt.classList.add('loading');   // the first start makes the host key: several seconds
+  try { const j = await api('set', o); closeSsh(); notice(t('Password set.')); render(j); } catch (e) { fail(e); }
+  finally { bt.disabled = false; bt.classList.remove('loading'); }
 };
 
 // date and time: fixed offsets in POSIX form (the sign is inverted in POSIX)
@@ -339,128 +344,128 @@ for (let h = -12; h <= 14; h++) {
   const o = document.createElement('option'), hh = String(Math.abs(h)).padStart(2, '0'), s = h < 0 ? '-' : '+';
   o.value = h === 0 ? 'UTC0' : `<${s}${hh}>${-h}`; o.textContent = h === 0 ? 'UTC' : `UTC${s}${hh}:00`; $('h-tz').append(o);
 }
-document.querySelectorAll('select.hora').forEach(s => { for (let h = 0; h < 24; h++) s.add(new Option(String(h).padStart(2, '0') + ':00', h)); });
-document.querySelectorAll('select.campo').forEach(escolha);
-$('h-tz').onchange = () => salvar({ TZ: $('h-tz').value });
-$('h-ntp').onchange = () => salvar({ NTP: $('h-ntp').value.trim() });
-$('m-ha').onchange = () => salvar({ MD_HA: $('m-ha').value.trim() });
-$('m-url').onchange = () => salvar({ MD_URL: $('m-url').value.trim().replace(/\/+$/, ''), MD_LANG: DIC === PT ? 'pt' : 'en' });
-$('h-pc').onclick = () => api('time', { local: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ') }).then(j => { aviso(t('Clock set.')); mostrar(j); }).catch(falha);
+document.querySelectorAll('select.hour').forEach(s => { for (let h = 0; h < 24; h++) s.add(new Option(String(h).padStart(2, '0') + ':00', h)); });
+document.querySelectorAll('select.field').forEach(choice);
+$('h-tz').onchange = () => save({ TZ: $('h-tz').value });
+$('h-ntp').onchange = () => save({ NTP: $('h-ntp').value.trim() });
+$('m-ha').onchange = () => save({ MD_HA: $('m-ha').value.trim() });
+$('m-url').onchange = () => save({ MD_URL: $('m-url').value.trim().replace(/\/+$/, ''), MD_LANG: DIC === PT ? 'pt' : 'en' });
+$('h-pc').onclick = () => api('time', { local: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19).replace('T', ' ') }).then(j => { notice(t('Clock set.')); render(j); }).catch(fail);
 
 // password
-function fecharSenha() { $('modal-senha').close(); $('form-senha').reset(); }
+function closePassword() { $('modal-passwd').close(); $('form-passwd').reset(); }
 // the digest hash carries the user name, so a new name needs the password to rebuild it
 $('s-user').onchange = () => {
   const u = $('s-user'); u.value = u.value.trim();
-  if (u.value === estado.user) return;
-  if (!u.checkValidity()) { u.value = estado.user || ''; aviso(t('Invalid value.'), true); return; }
-  $('modal-usuario').showModal(); $('u-senha').focus();
+  if (u.value === camState.user) return;
+  if (!u.checkValidity()) { u.value = camState.user || ''; notice(t('Invalid value.'), true); return; }
+  $('modal-user').showModal(); $('u-passwd').focus();
 };
-function fecharUsuario() { $('modal-usuario').close(); $('form-usuario').reset(); $('s-user').value = estado.user || ''; }
-$('usuario-cancelar').onclick = fecharUsuario;
-$('form-usuario').onsubmit = async ev => {
+function closeUser() { $('modal-user').close(); $('form-user').reset(); $('s-user').value = camState.user || ''; }
+$('user-cancel').onclick = closeUser;
+$('form-user').onsubmit = async ev => {
   ev.preventDefault();
-  const u = $('s-user').value, p = $('u-senha').value;
+  const u = $('s-user').value, p = $('u-passwd').value;
   try {
     const { nonce: n } = await api('nonce');
-    await api('password', { user: u, ha1: md5(u + ':' + REALM + ':' + p), proof: md5(md5(estado.user + ':' + REALM + ':' + p) + ':' + n) });
-    estado.user = u; fecharUsuario(); aviso(t('Saved.')); carregar();
-  } catch (e) { falha(e); }
+    await api('password', { user: u, ha1: md5(u + ':' + REALM + ':' + p), proof: md5(md5(camState.user + ':' + REALM + ':' + p) + ':' + n) });
+    camState.user = u; closeUser(); notice(t('Saved.')); load();
+  } catch (e) { fail(e); }
 };
-$('senha-abrir').onclick = () => { $('modal-senha').showModal(); $('s-atual').focus(); };
-$('senha-cancelar').onclick = fecharSenha;
+$('passwd-open').onclick = () => { $('modal-passwd').showModal(); $('s-current').focus(); };
+$('passwd-cancel').onclick = closePassword;
 // about and update
-const MODELOS = { 'isa.camera.isc5': 'XiaoFang iSC5' };
+const MODELS = { 'isa.camera.isc5': 'XiaoFang iSC5' };
 // the native file field inside the label opens the picker: script clicks on a hidden field are refused by some browsers
-$('arquivo').onchange = async () => {
-  const f = $('arquivo').files[0]; $('arquivo').value = '';
+$('upload-file').onchange = async () => {
+  const f = $('upload-file').files[0]; $('upload-file').value = '';
   if (!f) return;
-  const passo = (txt, pct) => {   // pct: number = real progress, null = no end known
-    $('atu-txt').textContent = txt; $('atu-barra').classList.toggle('sem-fim', pct == null);
-    $('atu-barra').style.setProperty('--p', pct ?? 0); $('atu-pct').textContent = pct == null ? '' : pct + '%';
+  const step = (txt, pct) => {   // pct: number = real progress, null = no end known
+    $('upd-txt').textContent = txt; $('upd-bar').classList.toggle('endless', pct == null);
+    $('upd-bar').style.setProperty('--p', pct ?? 0); $('upd-pct').textContent = pct == null ? '' : pct + '%';
   };
-  const msg = (txt, ruim) => { $('atu-msg').textContent = txt; $('atu-msg').classList.toggle('ruim', !!ruim); };
-  msg(''); $('atu-fechar').hidden = true; passo(t('Sending the update'), 0); $('atualizando').showModal();
+  const msg = (txt, bad) => { $('upd-msg').textContent = txt; $('upd-msg').classList.toggle('bad', !!bad); };
+  msg(''); $('upd-close').hidden = true; step(t('Sending the update'), 0); $('updating').showModal();
   try {
     // XMLHttpRequest: fetch has no upload progress
-    const j = await new Promise((ok, erro) => {
+    const j = await new Promise((ok, err) => {
       const x = new XMLHttpRequest(); x.open('POST', 'cgi-bin/api?update'); x.setRequestHeader('X-XF', '1'); x.timeout = 120000;
-      x.upload.onprogress = e => { if (e.lengthComputable) passo(e.loaded < e.total ? t('Sending the update') : t('Installing'), e.loaded < e.total ? Math.round(e.loaded * 100 / e.total) : null); };
-      x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch {} x.status === 200 && !r.error ? ok(r) : erro(new Error(r.error ? t(r.error) : t('The camera did not answer.'))); };
-      x.onerror = x.ontimeout = () => erro(new Error(t('The camera did not answer.')));
+      x.upload.onprogress = e => { if (e.lengthComputable) step(e.loaded < e.total ? t('Sending the update') : t('Installing'), e.loaded < e.total ? Math.round(e.loaded * 100 / e.total) : null); };
+      x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch {} x.status === 200 && !r.error ? ok(r) : err(new Error(r.error ? t(r.error) : t('The camera did not answer.'))); };
+      x.onerror = x.ontimeout = () => err(new Error(t('The camera did not answer.')));
       x.send(f);
     });
-    passo(t('Restarting the camera'), null); msg(t('Package installed.'));
+    step(t('Restarting the camera'), null); msg(t('Package installed.'));
     // back when it answers again after having gone away, or after 3 minutes in any case
-    const fim = Date.now() + 180000; let caiu = false;
+    const end = Date.now() + 180000; let dropped = false;
     await new Promise(r => setTimeout(r, 10000));
-    while (Date.now() < fim) {
+    while (Date.now() < end) {
       try {
         const r = await fetch('cgi-bin/api?state', { headers: { 'X-XF': '1' }, credentials: 'same-origin', signal: AbortSignal.timeout(3000) });
-        if (caiu && r.status) { const v = (await r.json().catch(() => ({}))).version; passo(t('Updated'), 100); msg(v ? t('Version {1}', v) : ''); break; }
-      } catch { caiu = true; msg(t('Waiting for the camera...')); }
+        if (dropped && r.status) { const v = (await r.json().catch(() => ({}))).version; step(t('Updated'), 100); msg(v ? t('Version {1}', v) : ''); break; }
+      } catch { dropped = true; msg(t('Waiting for the camera...')); }
       await new Promise(r => setTimeout(r, 3000));
     }
-    if (Date.now() >= fim) msg(t('The camera took too long. Reloading the page.'), true);
+    if (Date.now() >= end) msg(t('The camera took too long. Reloading the page.'), true);
     await new Promise(r => setTimeout(r, 2000));
     location.reload();
-  } catch (e) { passo(t('Update failed'), 0); msg(e.message, true); $('atu-fechar').hidden = false; $('atu-fechar').focus(); }
+  } catch (e) { step(t('Update failed'), 0); msg(e.message, true); $('upd-close').hidden = false; $('upd-close').focus(); }
 };
-$('atu-fechar').onclick = () => $('atualizando').close();
-$('atualizando').oncancel = e => e.preventDefault();   // Esc must not hide it mid-update
-$('form-senha').onsubmit = async ev => {
+$('upd-close').onclick = () => $('updating').close();
+$('updating').oncancel = e => e.preventDefault();   // Esc must not hide it mid-update
+$('form-passwd').onsubmit = async ev => {
   ev.preventDefault();
-  const u = estado.user, nova = $('s-nova').value;
-  if (nova !== $('s-nova2').value) { aviso(t('The passwords are different.'), true); return; }
+  const u = camState.user, newer = $('s-new').value;
+  if (newer !== $('s-new2').value) { notice(t('The passwords are different.'), true); return; }
   try {
     const { nonce: n } = await api('nonce');
-    const velho = md5(estado.user + ':' + REALM + ':' + $('s-atual').value);
-    await api('password', { user: u, ha1: md5(u + ':' + REALM + ':' + nova), proof: md5(velho + ':' + n) });
-    fecharSenha(); aviso(t('Password changed.')); carregar();
-  } catch (e) { falha(e); }
+    const old = md5(camState.user + ':' + REALM + ':' + $('s-current').value);
+    await api('password', { user: u, ha1: md5(u + ':' + REALM + ':' + newer), proof: md5(old + ':' + n) });
+    closePassword(); notice(t('Password changed.')); load();
+  } catch (e) { fail(e); }
 };
 
 // system
-document.querySelectorAll('[data-acao]').forEach(b => b.onclick = async () => {
-  if (b.dataset.acao === 'reboot' && !await confirmar(t('Restart the camera now?'))) return;
-  try { await api('action', { do: b.dataset.acao }); aviso(t({ reboot: 'The camera is restarting. Wait 1 minute.', mdtest: 'Notice sent.' }[b.dataset.acao] || 'Video restarted.')); } catch (e) { falha(e); }
+document.querySelectorAll('[data-action]').forEach(b => b.onclick = async () => {
+  if (b.dataset.action === 'reboot' && !await askConfirm(t('Restart the camera now?'))) return;
+  try { await api('action', { do: b.dataset.action }); notice(t({ reboot: 'The camera is restarting. Wait 1 minute.', mdtest: 'Notice sent.' }[b.dataset.action] || 'Video restarted.')); } catch (e) { fail(e); }
 });
 // ---------- recording: the pieces on the card, newest first ----------
-function horario() { const v = document.querySelector('select[data-k="REC"]').value === 'schedule'; $('g-de').hidden = !v; }
-document.querySelector('select[data-k="REC"]').addEventListener('change', horario);
-let lendoGravacoes = false, gravacoes = [], quantas = 10;
+function timeWindow() { const v = document.querySelector('select[data-k="REC"]').value === 'schedule'; $('g-from').hidden = !v; }
+document.querySelector('select[data-k="REC"]').addEventListener('change', timeWindow);
+let loadingRecs = false, recordings = [], count = 10;
 // Newest 10 first, more on request; a day and an hour filter the list (names are YYYY-MM-DD_HH-MM-SS.mp4)
-function listarGravacoes() {
-  const dia = $('g-dia').value, hora = $('g-hora').value;
-  const achadas = gravacoes.filter(r => (!dia || r.n.startsWith(dia)) && (!hora || r.n.slice(11, 13) === hora));
-  const lista = $('g-lista'); lista.replaceChildren();
-  if (!achadas.length) { const l = document.createElement('div'); l.className = 'linha'; l.innerHTML = '<span class="val"></span>'; l.firstChild.textContent = t('None yet'); lista.append(l); }
-  for (const r of achadas.slice(0, quantas)) {
-    const [d, h] = r.n.slice(0, 16).split('_'), [, mes, dia] = d.split('-');
-    const l = document.createElement('div'); l.className = 'linha';
-    l.innerHTML = '<span class="rot"></span><span class="val"></span><a class="mini" download><svg class="i"><use href="#i-save"/></svg></a>';
-    l.children[0].textContent = dia + '/' + mes + ' ' + h.replace('-', ':');
-    l.children[1].textContent = tamanho(Math.round(r.s / 1024));
-    l.children[2].href = 'cgi-bin/api?rec&f=' + r.n; l.children[2].dataset.dica = t('Download'); l.children[2].setAttribute('aria-label', t('Download'));
-    lista.append(l);
+function listRecs() {
+  const day = $('g-day').value, hour = $('g-hour').value;
+  const found = recordings.filter(r => (!day || r.n.startsWith(day)) && (!hour || r.n.slice(11, 13) === hour));
+  const list = $('g-list'); list.replaceChildren();
+  if (!found.length) { const l = document.createElement('div'); l.className = 'row'; l.innerHTML = '<span class="val"></span>'; l.firstChild.textContent = t('None yet'); list.append(l); }
+  for (const r of found.slice(0, count)) {
+    const [d, h] = r.n.slice(0, 16).split('_'), [, month, day] = d.split('-');
+    const l = document.createElement('div'); l.className = 'row';
+    l.innerHTML = '<span class="lbl"></span><span class="val"></span><a class="mini" download><svg class="i"><use href="#i-save"/></svg></a>';
+    l.children[0].textContent = day + '/' + month + ' ' + h.replace('-', ':');
+    l.children[1].textContent = size(Math.round(r.s / 1024));
+    l.children[2].href = 'cgi-bin/api?rec&f=' + r.n; l.children[2].dataset.tip = t('Download'); l.children[2].setAttribute('aria-label', t('Download'));
+    list.append(l);
   }
-  $('g-mais-l').hidden = achadas.length <= quantas;
+  $('g-more-l').hidden = found.length <= count;
 }
-$('g-dia').addEventListener('change', () => { quantas = 10; listarGravacoes(); });
-$('g-hora').addEventListener('change', () => { quantas = 10; listarGravacoes(); });
-$('g-mais').addEventListener('click', () => { quantas += 10; listarGravacoes(); });
-function lerGravacoes() {
-  if (lendoGravacoes) return;   // one at a time: piled-up requests froze the camera
-  lendoGravacoes = true;
-  api('recs').finally(() => { lendoGravacoes = false; }).then(j => {
-    $('g-livre').textContent = tamanho(j.free);
-    gravacoes = j.recs; quantas = 10; listarGravacoes();
-  }).catch(falha);
+$('g-day').addEventListener('change', () => { count = 10; listRecs(); });
+$('g-hour').addEventListener('change', () => { count = 10; listRecs(); });
+$('g-more').addEventListener('click', () => { count += 10; listRecs(); });
+function readRecs() {
+  if (loadingRecs) return;   // one at a time: piled-up requests froze the camera
+  loadingRecs = true;
+  api('recs').finally(() => { loadingRecs = false; }).then(j => {
+    $('g-free').textContent = size(j.free);
+    recordings = j.recs; count = 10; listRecs();
+  }).catch(fail);
 }
-$('g-atualizar').onclick = lerGravacoes;
+$('g-refresh').onclick = readRecs;
 
-function lerLog() { api('log').then(j => { $('log').textContent = j.log; }).catch(falha); }
-$('log-bt').onclick = lerLog;
+function readLog() { api('log').then(j => { $('log').textContent = j.log; }).catch(fail); }
+$('log-bt').onclick = readLog;
 
-carregar();
-setInterval(() => { if (!$('sistema').hidden && !document.hidden) carregar(); }, 15000);
+load();
+setInterval(() => { if (!$('system').hidden && !document.hidden) load(); }, 15000);

@@ -11,6 +11,7 @@
 ## O que faz
 
 - Vídeo RTSP com usuário e senha: `rtsp://<endereço>/high` (1920x1080) e `/low` (960x540 ou 480x270), com áudio.
+- Página por HTTPS, com certificado da própria câmera para instalar no computador e no celular.
 - Página própria com login: imagem, visão noturna, luzes, Wi-Fi, rede fixa ou DHCP, proxy, fuso e servidor de hora.
 - Aviso de movimento pelo detector do chip, para um ntfy na rede de casa e para um webhook do Home Assistant.
 - Gravação no cartão em MP4 de 5 minutos: sempre, por horário ou com movimento, com dias a manter e espaço livre escolhidos na página.
@@ -56,7 +57,7 @@ O Linux da câmera é antigo e não dá para trocar. Ponha a câmera numa rede s
 No Linux (ou no WSL), com o compilador ARM da Bootlin (armv5-eabi, uClibc):
 
 ```
-bash tools/montar.sh
+bash tools/build.sh
 ```
 
 O zip e o tar saem em `dist/`.

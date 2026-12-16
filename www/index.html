@@ -40,26 +40,26 @@
   <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 </svg>
 
-<div class="splash" id="splash" aria-hidden="true"><img src="logo.svg" alt=""><span class="modelo">xiaofang-free</span></div>
+<div class="splash" id="splash" aria-hidden="true"><img src="logo.svg" alt=""><span class="cam-model">xiaofang-free</span></div>
 <!-- login and first access -->
-<div class="entrar" id="entrar" hidden>
-  <form class="form" id="form-entrar">
-    <div class="marca">
+<div class="signin" id="signin" hidden>
+  <form class="form" id="form-signin">
+    <div class="brand">
       <img class="logo-entrar" src="logo.svg" alt="">
-      <span class="modelo">xiaofang-free</span>
+      <span class="cam-model">xiaofang-free</span>
     </div>
-    <p class="fraco" id="entrar-msg" data-t="Sign in to the camera."></p>
-    <label><span data-t="User"></span><input class="campo" id="e-user" autocomplete="username" required maxlength="32"></label>
-    <label><span data-t="Password"></span><input class="campo" id="e-pass" type="password" autocomplete="current-password" required maxlength="64"></label>
-    <label id="e-pass2-l" hidden><span data-t="Repeat the password"></span><input class="campo" id="e-pass2" type="password" autocomplete="new-password" maxlength="64"></label>
-    <label class="lembrar"><input type="checkbox" id="e-lembrar"><span data-t="Keep me signed in"></span></label>
-    <p class="erro" id="e-erro" role="alert"></p>
-    <button class="botao" id="e-bt" data-t="Sign in"></button>
+    <p class="muted" id="signin-msg" data-t="Sign in to the camera."></p>
+    <label><span data-t="User"></span><input class="field" id="e-user" autocomplete="username" required maxlength="32"></label>
+    <label><span data-t="Password"></span><input class="field" id="e-pass" type="password" autocomplete="current-password" required maxlength="64"></label>
+    <label id="e-pass2-l" hidden><span data-t="Repeat the password"></span><input class="field" id="e-pass2" type="password" autocomplete="new-password" maxlength="64"></label>
+    <label class="remember"><input type="checkbox" id="e-remember"><span data-t="Keep me signed in"></span></label>
+    <p class="err" id="e-error" role="alert"></p>
+    <button class="btn" id="e-bt" data-t="Sign in"></button>
   </form>
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="desenho" viewBox="0 0 120 130">
+  <symbol id="drawing" viewBox="0 0 120 130">
     <rect x="6" y="4" width="108" height="108" rx="4" fill="#eef1f5"/>
     <rect x="6" y="115" width="108" height="12" rx="3" fill="#c3c9d2"/>
     <circle cx="60" cy="48" r="30" fill="#0b0d11"/>
@@ -68,212 +68,213 @@
     <circle cx="63" cy="45" r="2" fill="#3a4252"/>
     <circle cx="60" cy="23" r="2.4" fill="#2a2f38"/>
     <circle cx="60" cy="92" r="9" fill="#14171d"/>
-    <circle cx="60" cy="92" r="4" style="fill:var(--luz,#14171d)"/>
+    <circle cx="60" cy="92" r="4" style="fill:var(--lamp,#14171d)"/>
   </symbol>
 </svg>
 
-<div class="sistema" id="sistema" hidden>
-  <header class="barra">
-    <button class="mini abre-menu" id="abre-menu" type="button" aria-controls="menu" aria-expanded="false" data-dica-t="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
-    <div class="nome"><img class="logo" src="logo.svg" alt=""><span class="modelo">xiaofang-free</span><span class="fraco" id="b-nome"></span></div>
-    <button class="botao calmo sair" id="sair" type="button"><svg class="i"><use href="#i-exit"/></svg><span data-t="Sign out"></span></button>
+<div class="system" id="system" hidden>
+  <header class="bar">
+    <button class="mini menu-btn" id="menu-btn" type="button" aria-controls="menu" aria-expanded="false" data-tip-t="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
+    <div class="label"><img class="logo" src="logo.svg" alt=""><span class="cam-model">xiaofang-free</span><span class="muted" id="b-name"></span></div>
+    <button class="btn quiet signout" id="signout" type="button"><svg class="i"><use href="#i-exit"/></svg><span data-t="Sign out"></span></button>
   </header>
   <nav class="menu" id="menu">
     <button class="cat" data-p="status" aria-current="page"><svg class="i"><use href="#i-status"/></svg><span data-t="Status"></span></button>
-    <button class="cat" data-p="imagem"><svg class="i"><use href="#i-image"/></svg><span data-t="Image"></span></button>
-    <button class="cat" data-p="noite"><svg class="i"><use href="#i-night"/></svg><span data-t="Lights"></span></button>
-    <button class="cat" data-p="movimento"><svg class="i"><use href="#i-motion"/></svg><span data-t="Motion"></span></button>
-    <button class="cat" data-p="gravacao"><svg class="i"><use href="#i-rec"/></svg><span data-t="Recording"></span></button>
+    <button class="cat" data-p="image"><svg class="i"><use href="#i-image"/></svg><span data-t="Image"></span></button>
+    <button class="cat" data-p="night"><svg class="i"><use href="#i-night"/></svg><span data-t="Lights"></span></button>
+    <button class="cat" data-p="motion"><svg class="i"><use href="#i-motion"/></svg><span data-t="Motion"></span></button>
+    <button class="cat" data-p="recording"><svg class="i"><use href="#i-rec"/></svg><span data-t="Recording"></span></button>
     <button class="cat" data-p="video"><svg class="i"><use href="#i-video"/></svg><span data-t="Video"></span></button>
     <button class="cat" data-p="wifi"><svg class="i"><use href="#i-wifi"/></svg><span data-t="Wi-Fi"></span></button>
-    <button class="cat" data-p="hora"><svg class="i"><use href="#i-time"/></svg><span data-t="Date and time"></span></button>
-    <button class="cat" data-p="senha"><svg class="i"><use href="#i-lock"/></svg><span data-t="Password"></span></button>
-    <button class="cat" data-p="sistema"><svg class="i"><use href="#i-system"/></svg><span data-t="System"></span></button>
-    <div class="rodape" id="versao"></div>
+    <button class="cat" data-p="hour"><svg class="i"><use href="#i-time"/></svg><span data-t="Date and time"></span></button>
+    <button class="cat" data-p="passwd"><svg class="i"><use href="#i-lock"/></svg><span data-t="Password"></span></button>
+    <button class="cat" data-p="system"><svg class="i"><use href="#i-system"/></svg><span data-t="System"></span></button>
+    <div class="footer" id="ver-txt"></div>
   </nav>
   <main>
-    <section class="pagina on" id="p-status">
-      <div class="topo"><h1 data-t="Status"></h1><button class="mini" id="atualizar" data-dica-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
-      <div class="painel frente">
-        <svg class="camera" viewBox="0 0 120 130" role="img" aria-label="XiaoFang"><use href="#desenho"/></svg>
-        <div class="linhas">
-          <div class="linha"><span class="rot" data-t="Night vision"></span><span class="val" id="s-noite"></span></div>
-          <div class="linha"><span class="rot" data-t="Wi-Fi"></span><span class="val" id="s-wifi"></span></div>
-          <div class="linha"><span class="rot" data-t="Address"></span><span class="val" id="s-ip"></span></div>
-          <div class="linha"><span class="rot" data-t="Camera time"></span><span class="val" id="s-hora"></span></div>
-          <div class="linha"><span class="rot" data-t="Running for"></span><span class="val" id="s-ligada"></span></div>
-          <div class="linha"><span class="rot" data-t="Memory card"></span><span class="val" id="s-cartao"></span></div>
+    <section class="page on" id="p-status">
+      <div class="head-row"><h1 data-t="Status"></h1><button class="mini" id="refresh" data-tip-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+      <div class="panel front">
+        <svg class="camera" viewBox="0 0 120 130" role="img" aria-label="XiaoFang"><use href="#drawing"/></svg>
+        <div class="rows">
+          <div class="row"><span class="lbl" data-t="Night vision"></span><span class="val" id="s-night"></span></div>
+          <div class="row"><span class="lbl" data-t="Wi-Fi"></span><span class="val" id="s-wifi"></span></div>
+          <div class="row"><span class="lbl" data-t="Address"></span><span class="val" id="s-ip"></span></div>
+          <div class="row"><span class="lbl" data-t="Camera time"></span><span class="val" id="s-time"></span></div>
+          <div class="row"><span class="lbl" data-t="Running for"></span><span class="val" id="s-uptime"></span></div>
+          <div class="row"><span class="lbl" data-t="Memory card"></span><span class="val" id="s-card"></span></div>
         </div>
       </div>
-      <div class="painel">
-        <div class="cab"><h2 data-t="Video addresses"></h2></div>
-        <div class="acessos" id="enderecos"></div>
+      <div class="panel">
+        <div class="phead"><h2 data-t="Video addresses"></h2></div>
+        <div class="accesses" id="addresses"></div>
       </div>
     </section>
 
-    <section class="pagina" id="p-imagem">
-      <div class="topo"><h1 data-t="Image"></h1></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Brightness"></span><input type="range" class="faixa" min="0" max="127" data-k="BRIGHTNESS"><output class="val"></output></div>
-        <div class="linha"><span class="rot" data-t="Contrast"></span><input type="range" class="faixa" min="0" max="64" data-k="CONTRAST"><output class="val"></output></div>
-        <div class="linha"><span class="rot" data-t="Saturation"></span><input type="range" class="faixa" min="0" max="127" data-k="SATURATION"><output class="val"></output></div>
-        <div class="linha"><span class="rot" data-t="Sharpness"></span><input type="range" class="faixa" min="0" max="6" data-k="SHARPNESS"><output class="val"></output></div>
-        <div class="linha"><span class="rot" data-t="Mirror"></span><button class="chave" role="switch" data-k="MIRROR" type="button"></button></div>
-        <div class="linha"><span class="rot" data-t="Upside down"></span><button class="chave" role="switch" data-k="FLIP" type="button"></button></div>
-        <div class="linha"><span class="rot" data-t="Date and time on the video"></span><button class="chave" role="switch" data-k="OSD" type="button"></button></div>
+    <section class="page" id="p-image">
+      <div class="head-row"><h1 data-t="Image"></h1></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Brightness"></span><input type="range" class="slider" min="0" max="127" data-k="BRIGHTNESS"><output class="val"></output></div>
+        <div class="row"><span class="lbl" data-t="Contrast"></span><input type="range" class="slider" min="0" max="64" data-k="CONTRAST"><output class="val"></output></div>
+        <div class="row"><span class="lbl" data-t="Saturation"></span><input type="range" class="slider" min="0" max="127" data-k="SATURATION"><output class="val"></output></div>
+        <div class="row"><span class="lbl" data-t="Sharpness"></span><input type="range" class="slider" min="0" max="6" data-k="SHARPNESS"><output class="val"></output></div>
+        <div class="row"><span class="lbl" data-t="Mirror"></span><button class="switch-ctl" role="switch" data-k="MIRROR" type="button"></button></div>
+        <div class="row"><span class="lbl" data-t="Upside down"></span><button class="switch-ctl" role="switch" data-k="FLIP" type="button"></button></div>
+        <div class="row"><span class="lbl" data-t="Date and time on the video"></span><button class="switch-ctl" role="switch" data-k="OSD" type="button"></button></div>
       </div>
     </section>
 
-    <section class="pagina" id="p-noite">
-      <div class="topo"><h1 data-t="Night vision and lights"></h1></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Night vision"></span>
-          <select class="campo curto" data-k="IR_MODE"><option value="auto" data-t="Automatic"></option><option value="on" data-t="On"></option><option value="off" data-t="Off"></option></select></div>
-        <div class="linha"><span class="rot" data-t="Status light"></span>
-          <select class="campo curto" data-k="LED_MODE"><option value="auto" data-t="Automatic"></option><option value="blue" data-t="Blue"></option><option value="orange" data-t="Orange"></option><option value="off" data-t="Off"></option></select></div>
+    <section class="page" id="p-night">
+      <div class="head-row"><h1 data-t="Night vision and lights"></h1></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Night vision"></span>
+          <select class="field short" data-k="IR_MODE"><option value="auto" data-t="Automatic"></option><option value="on" data-t="On"></option><option value="off" data-t="Off"></option></select></div>
+        <div class="row"><span class="lbl" data-t="Status light"></span>
+          <select class="field short" data-k="LED_MODE"><option value="auto" data-t="Automatic"></option><option value="blue" data-t="Blue"></option><option value="orange" data-t="Orange"></option><option value="off" data-t="Off"></option></select></div>
       </div>
     </section>
 
-    <section class="pagina" id="p-movimento">
-      <div class="topo"><h1 data-t="Motion"></h1></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Motion detection"></span><button class="chave" role="switch" data-k="MD" type="button"></button></div>
-        <div class="linha"><span class="rot" data-t="Sensitivity"></span>
-          <select class="campo curto" data-k="MD_LEVEL"><option value="medium" data-t="Medium"></option><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
-        <label class="linha"><span class="rot com-info"><span data-t="Send to"></span><button class="info" type="button" data-dica-t="An ntfy topic on the home network, over HTTP">i</button></span><input class="campo curto" id="m-url" maxlength="140" inputmode="url" placeholder="http://192.168.1.3/camera"></label>
-        <label class="linha"><span class="rot com-info"><span>Home Assistant</span><button class="info" type="button" data-dica-t="Webhook of an automation, over HTTP">i</button></span><input class="campo curto" id="m-ha" maxlength="160" inputmode="url" placeholder="http://192.168.1.3:8123/api/webhook/camera"></label>
-        <div class="linha"><span class="rot" data-t="Test notice"></span><button class="botao calmo" data-acao="mdtest" type="button" data-t="Send"></button></div>
-        <div class="linha"><span class="rot" data-t="Last motion"></span><span class="val" id="m-ultimo"></span></div>
+    <section class="page" id="p-motion">
+      <div class="head-row"><h1 data-t="Motion"></h1></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Motion detection"></span><button class="switch-ctl" role="switch" data-k="MD" type="button"></button></div>
+        <div class="row"><span class="lbl" data-t="Sensitivity"></span>
+          <select class="field short" data-k="MD_LEVEL"><option value="medium" data-t="Medium"></option><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
+        <label class="row"><span class="lbl with-info"><span data-t="Send to"></span><button class="info" type="button" data-tip-t="An ntfy topic on the home network, over HTTP">i</button></span><input class="field short" id="m-url" maxlength="140" inputmode="url" placeholder="http://192.168.1.3/camera"></label>
+        <label class="row"><span class="lbl with-info"><span>Home Assistant</span><button class="info" type="button" data-tip-t="Webhook of an automation, over HTTP">i</button></span><input class="field short" id="m-ha" maxlength="160" inputmode="url" placeholder="http://192.168.1.3:8123/api/webhook/camera"></label>
+        <div class="row"><span class="lbl" data-t="Test notice"></span><button class="btn quiet" data-action="mdtest" type="button" data-t="Send"></button></div>
+        <div class="row"><span class="lbl" data-t="Last motion"></span><span class="val" id="m-last"></span></div>
       </div>
     </section>
 
-    <section class="pagina" id="p-gravacao">
-      <div class="topo"><h1 data-t="Recording"></h1><button class="mini" id="g-atualizar" data-dica-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Record"></span>
-          <select class="campo curto" data-k="REC"><option value="off" data-t="Off"></option><option value="always" data-t="Always"></option><option value="schedule" data-t="By schedule"></option><option value="motion" data-t="On motion"></option></select></div>
-        <div class="linha" id="g-de" hidden><span class="rot" data-t="Schedule"></span>
-          <span class="filtro"><select class="campo curto hora" data-k="REC_FROM"></select><select class="campo curto hora" data-k="REC_TO"></select></span></div>
-        <div class="linha"><span class="rot" data-t="Quality"></span>
-          <select class="campo curto" data-k="REC_Q"><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
-        <div class="linha"><span class="rot" data-t="Keep until"></span>
-          <select class="campo curto" data-k="REC_DAYS"><option value="0" data-t="The card fills"></option><option value="1" data-t="1 day"></option><option value="3" data-t="3 days"></option><option value="7" data-t="7 days"></option><option value="14" data-t="14 days"></option><option value="30" data-t="30 days"></option></select></div>
-        <div class="linha"><span class="rot" data-t="Leave free"></span>
-          <select class="campo curto" data-k="REC_FREE"><option value="10">10%</option><option value="5">5%</option><option value="20">20%</option><option value="30">30%</option></select></div>
-        <div class="linha"><span class="rot" data-t="Free on the card"></span><span class="val" id="g-livre"></span></div>
+    <section class="page" id="p-recording">
+      <div class="head-row"><h1 data-t="Recording"></h1><button class="mini" id="g-refresh" data-tip-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Record"></span>
+          <select class="field short" data-k="REC"><option value="off" data-t="Off"></option><option value="always" data-t="Always"></option><option value="schedule" data-t="By schedule"></option><option value="motion" data-t="On motion"></option></select></div>
+        <div class="row" id="g-from" hidden><span class="lbl" data-t="Schedule"></span>
+          <span class="search-box"><select class="field short hour" data-k="REC_FROM"></select><select class="field short hour" data-k="REC_TO"></select></span></div>
+        <div class="row"><span class="lbl" data-t="Quality"></span>
+          <select class="field short" data-k="REC_Q"><option value="high" data-t="High"></option><option value="low" data-t="Low"></option></select></div>
+        <div class="row"><span class="lbl" data-t="Keep until"></span>
+          <select class="field short" data-k="REC_DAYS"><option value="0" data-t="The card fills"></option><option value="1" data-t="1 day"></option><option value="3" data-t="3 days"></option><option value="7" data-t="7 days"></option><option value="14" data-t="14 days"></option><option value="30" data-t="30 days"></option></select></div>
+        <div class="row"><span class="lbl" data-t="Leave free"></span>
+          <select class="field short" data-k="REC_FREE"><option value="10">10%</option><option value="5">5%</option><option value="20">20%</option><option value="30">30%</option></select></div>
+        <div class="row"><span class="lbl" data-t="Free on the card"></span><span class="val" id="g-free"></span></div>
       </div>
-      <div class="painel">
-        <div class="cab"><h2 data-t="Recordings"></h2></div>
-        <div class="linha"><span class="rot" data-t="Day"></span>
-          <span class="filtro"><input class="campo curto" type="date" id="g-dia"><select class="campo curto" id="g-hora"><option value="" data-t="All hours"></option><option value="00">00 h</option><option value="01">01 h</option><option value="02">02 h</option><option value="03">03 h</option><option value="04">04 h</option><option value="05">05 h</option><option value="06">06 h</option><option value="07">07 h</option><option value="08">08 h</option><option value="09">09 h</option><option value="10">10 h</option><option value="11">11 h</option><option value="12">12 h</option><option value="13">13 h</option><option value="14">14 h</option><option value="15">15 h</option><option value="16">16 h</option><option value="17">17 h</option><option value="18">18 h</option><option value="19">19 h</option><option value="20">20 h</option><option value="21">21 h</option><option value="22">22 h</option><option value="23">23 h</option></select></span></div>
-        <div id="g-lista"></div>
-        <div class="linha" id="g-mais-l" hidden><button class="botao calmo" id="g-mais" data-t="Show more"></button></div>
-      </div>
-    </section>
-
-    <section class="pagina" id="p-video">
-      <div class="topo"><h1 data-t="Video"></h1></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="High definition"></span><span class="val">1920x1080</span></div>
-        <div class="linha"><span class="rot" data-t="Low definition"></span>
-          <select class="campo curto" data-k="LOW"><option value="960x540">960x540</option><option value="480x270">480x270</option></select></div>
-        <div class="linha"><span class="rot" data-t="Microphone"></span>
-          <select class="campo curto" data-k="MIC"><option value="medium" data-t="Medium"></option><option value="low" data-t="Low"></option><option value="high" data-t="High"></option><option value="off" data-t="Off"></option></select></div>
+      <div class="panel">
+        <div class="phead"><h2 data-t="Recordings"></h2></div>
+        <div class="row"><span class="lbl" data-t="Day"></span>
+          <span class="search-box"><input class="field short" type="date" id="g-day"><select class="field short" id="g-hour"><option value="" data-t="All hours"></option><option value="00">00 h</option><option value="01">01 h</option><option value="02">02 h</option><option value="03">03 h</option><option value="04">04 h</option><option value="05">05 h</option><option value="06">06 h</option><option value="07">07 h</option><option value="08">08 h</option><option value="09">09 h</option><option value="10">10 h</option><option value="11">11 h</option><option value="12">12 h</option><option value="13">13 h</option><option value="14">14 h</option><option value="15">15 h</option><option value="16">16 h</option><option value="17">17 h</option><option value="18">18 h</option><option value="19">19 h</option><option value="20">20 h</option><option value="21">21 h</option><option value="22">22 h</option><option value="23">23 h</option></select></span></div>
+        <div id="g-list"></div>
+        <div class="row" id="g-more-l" hidden><button class="btn quiet" id="g-more" data-t="Show more"></button></div>
       </div>
     </section>
 
-    <section class="pagina" id="p-wifi">
-      <div class="topo"><h1 data-t="Wi-Fi"></h1><button class="mini" id="procurar" type="button" data-dica-t="Search networks"><svg class="i"><use href="#i-busca"/></svg></button></div>
-      <div class="painel" id="redes-painel" hidden><table><tbody id="redes"></tbody></table></div>
-      <form class="painel form-linhas" id="form-wifi">
-        <label class="linha"><span class="rot" data-t="Network name"></span><input class="campo" id="w-ssid" maxlength="32" required></label>
-        <label class="linha"><span class="rot" data-t="Network password"></span><input class="campo" id="w-pass" type="password" minlength="8" maxlength="63" required autocomplete="off"></label>
-        <div class="linha fim"><button class="botao" data-t="Save and restart" ></button></div>
+    <section class="page" id="p-video">
+      <div class="head-row"><h1 data-t="Video"></h1></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="High definition"></span><span class="val">1920x1080</span></div>
+        <div class="row"><span class="lbl" data-t="Low definition"></span>
+          <select class="field short" data-k="LOW"><option value="960x540">960x540</option><option value="480x270">480x270</option></select></div>
+        <div class="row"><span class="lbl" data-t="Microphone"></span>
+          <select class="field short" data-k="MIC"><option value="medium" data-t="Medium"></option><option value="low" data-t="Low"></option><option value="high" data-t="High"></option><option value="off" data-t="Off"></option></select></div>
+      </div>
+    </section>
+
+    <section class="page" id="p-wifi">
+      <div class="head-row"><h1 data-t="Wi-Fi"></h1><button class="mini" id="search-btn" type="button" data-tip-t="Search networks"><svg class="i"><use href="#i-busca"/></svg></button></div>
+      <div class="panel" id="networks-panel" hidden><table><tbody id="networks"></tbody></table></div>
+      <form class="panel form-rows" id="form-wifi">
+        <label class="row"><span class="lbl" data-t="Network name"></span><input class="field" id="w-ssid" maxlength="32" required></label>
+        <label class="row"><span class="lbl" data-t="Network password"></span><input class="field" id="w-pass" type="password" minlength="8" maxlength="63" required autocomplete="off"></label>
+        <div class="row end"><button class="btn" data-t="Save and restart" ></button></div>
       </form>
-      <div class="painel">
-        <label class="linha"><span class="rot" data-t="Name on the network"></span><input class="campo" id="w-nome" required maxlength="32" pattern="[A-Za-z0-9-]+"></label>
+      <div class="panel">
+        <label class="row"><span class="lbl" data-t="Name on the network"></span><input class="field" id="w-name" required maxlength="32" pattern="[A-Za-z0-9-]+"></label>
       </div>
-      <form class="painel form-linhas" id="form-rede">
-        <div class="cab"><h2 data-t="Network"></h2></div>
-        <div class="linha"><span class="rot" data-t="Address mode"></span>
-          <select class="campo curto" id="n-modo" data-k="NET_MODE" data-junto><option value="dhcp">DHCP</option><option value="manual" data-t="Fixed"></option></select></div>
-        <label class="linha so-fixo"><span class="rot" data-t="Camera address"></span><input class="campo curto" id="n-NET_IP" inputmode="decimal" maxlength="15" placeholder="192.168.1.50"></label>
-        <label class="linha so-fixo"><span class="rot" data-t="Network mask"></span><input class="campo curto" id="n-NET_MASK" inputmode="decimal" maxlength="15" placeholder="255.255.255.0"></label>
-        <label class="linha so-fixo"><span class="rot" data-t="Gateway"></span><input class="campo curto" id="n-NET_GW" inputmode="decimal" maxlength="15" placeholder="192.168.1.1"></label>
-        <label class="linha so-fixo"><span class="rot" data-t="DNS server"></span><input class="campo curto" id="n-NET_DNS" inputmode="decimal" maxlength="15" placeholder="192.168.1.1"></label>
-        <label class="linha"><span class="rot" data-t="Proxy"></span><input class="campo curto" id="n-PROXY" maxlength="80" placeholder="http://192.168.1.2:3128"></label>
-        <div class="linha fim"><button class="botao" data-t="Save and restart"></button></div>
+      <form class="panel form-rows" id="form-net">
+        <div class="phead"><h2 data-t="Network"></h2></div>
+        <div class="row"><span class="lbl" data-t="Address mode"></span>
+          <select class="field short" id="n-mode" data-k="NET_MODE" data-pair><option value="dhcp">DHCP</option><option value="manual" data-t="Fixed"></option></select></div>
+        <label class="row fixed-only"><span class="lbl" data-t="Camera address"></span><input class="field short" id="n-NET_IP" inputmode="decimal" maxlength="15" placeholder="192.168.1.50"></label>
+        <label class="row fixed-only"><span class="lbl" data-t="Network mask"></span><input class="field short" id="n-NET_MASK" inputmode="decimal" maxlength="15" placeholder="255.255.255.0"></label>
+        <label class="row fixed-only"><span class="lbl" data-t="Gateway"></span><input class="field short" id="n-NET_GW" inputmode="decimal" maxlength="15" placeholder="192.168.1.1"></label>
+        <label class="row fixed-only"><span class="lbl" data-t="DNS server"></span><input class="field short" id="n-NET_DNS" inputmode="decimal" maxlength="15" placeholder="192.168.1.1"></label>
+        <label class="row"><span class="lbl" data-t="Proxy"></span><input class="field short" id="n-PROXY" maxlength="80" placeholder="http://192.168.1.2:3128"></label>
+        <div class="row end"><button class="btn" data-t="Save and restart"></button></div>
       </form>
     </section>
 
-    <section class="pagina" id="p-hora">
-      <div class="topo"><h1 data-t="Date and time"></h1></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Camera time"></span><span class="val" id="h-agora"></span><button class="mini" id="h-pc" type="button" data-dica-t="Use this device's time"><svg class="i"><use href="#i-refresh"/></svg></button></div>
-        <label class="linha"><span class="rot" data-t="Time zone"></span><select class="campo curto" id="h-tz"></select></label>
-        <label class="linha"><span class="rot" data-t="Time server"></span><input class="campo curto" id="h-ntp" maxlength="64" placeholder="pool.ntp.org"></label>
+    <section class="page" id="p-hour">
+      <div class="head-row"><h1 data-t="Date and time"></h1></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Camera time"></span><span class="val" id="h-now"></span><button class="mini" id="h-pc" type="button" data-tip-t="Use this device's time"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+        <label class="row"><span class="lbl" data-t="Time zone"></span><select class="field short" id="h-tz"></select></label>
+        <label class="row"><span class="lbl" data-t="Time server"></span><input class="field short" id="h-ntp" maxlength="64" placeholder="pool.ntp.org"></label>
       </div>
     </section>
 
-    <section class="pagina" id="p-senha">
-      <div class="topo"><h1 data-t="Password"></h1></div>
-      <div class="painel">
-        <label class="linha"><span class="rot" data-t="User"></span><input class="campo curto" id="s-user" required maxlength="32" pattern="[A-Za-z0-9._-]+" autocomplete="username"></label>
-        <div class="linha"><span class="rot com-info"><span data-t="Password"></span><button class="info" type="button" data-dica-t="The same user and password open this page and the video (RTSP).">i</button></span><button class="botao calmo" id="senha-abrir" type="button" data-t="Change password"></button></div>
+    <section class="page" id="p-passwd">
+      <div class="head-row"><h1 data-t="Password"></h1></div>
+      <div class="panel">
+        <label class="row"><span class="lbl" data-t="User"></span><input class="field short" id="s-user" required maxlength="32" pattern="[A-Za-z0-9._-]+" autocomplete="username"></label>
+        <div class="row"><span class="lbl with-info"><span data-t="Password"></span><button class="info" type="button" data-tip-t="The same user and password open this page and the video (RTSP).">i</button></span><button class="btn quiet" id="passwd-open" type="button" data-t="Change password"></button></div>
       </div>
     </section>
 
-    <section class="pagina" id="p-sistema">
-      <div class="topo"><h1 data-t="System"></h1></div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Language"></span><select class="campo curto" id="idioma"><option value="" data-t="Automatic"></option><option value="pt">Português</option><option value="en">English</option></select></div>
-        <div class="linha"><span class="rot" data-t="Remote access (SSH)"></span><button class="chave" role="switch" data-k="SSH" type="button"></button></div>
-        <div class="linha" id="ssh-alterar-l" hidden><span class="rot com-info"><span data-t="SSH password"></span><button class="info" type="button" data-dica-t="User: root">i</button></span><button class="botao calmo" id="ssh-alterar" type="button" data-t="Change password"></button></div>
+    <section class="page" id="p-system">
+      <div class="head-row"><h1 data-t="System"></h1></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Language"></span><select class="field short" id="lang-select"><option value="" data-t="Automatic"></option><option value="pt">Português</option><option value="en">English</option></select></div>
+        <div class="row"><span class="lbl" data-t="Remote access (SSH)"></span><button class="switch-ctl" role="switch" data-k="SSH" type="button"></button></div>
+        <div class="row" id="ssh-change-l" hidden><span class="lbl with-info"><span data-t="SSH password"></span><button class="info" type="button" data-tip-t="User: root">i</button></span><button class="btn quiet" id="ssh-change" type="button" data-t="Change password"></button></div>
       </div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Restart the video"></span><button class="botao calmo" data-acao="video" type="button" data-t="Restart"></button></div>
-        <div class="linha"><span class="rot" data-t="Restart the camera"></span><button class="botao calmo" data-acao="reboot" type="button" data-t="Restart"></button></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Restart the video"></span><button class="btn quiet" data-action="video" type="button" data-t="Restart"></button></div>
+        <div class="row"><span class="lbl" data-t="Restart the camera"></span><button class="btn quiet" data-action="reboot" type="button" data-t="Restart"></button></div>
       </div>
-      <div class="painel">
-        <div class="linha"><span class="rot" data-t="Version"></span><span class="val" id="sobre-ver"></span></div>
-        <div class="linha"><span class="rot" data-t="Kernel"></span><span class="val" id="s-kernel"></span></div>
-        <div class="linha"><span class="rot" data-t="Memory"></span><span class="val" id="s-mem"></span></div>
-        <div class="linha"><span class="rot com-info"><span data-t="Update"></span><button class="info" type="button" data-dica-t="Choose the xiaofang.tar of the new version. The camera restarts.">i</button></span><label class="botao calmo arquivo-bt" id="atualizar-fw"><input type="file" id="arquivo" accept=".tar,application/x-tar"><span data-t="Choose file"></span></label></div>
+      <div class="panel">
+        <div class="row"><span class="lbl" data-t="Version"></span><span class="val" id="about-ver"></span></div>
+        <div class="row"><span class="lbl" data-t="Kernel"></span><span class="val" id="s-kernel"></span></div>
+        <div class="row"><span class="lbl" data-t="Memory"></span><span class="val" id="s-mem"></span></div>
+        <div class="row"><span class="lbl with-info"><span data-t="HTTPS certificate"></span><button class="info" type="button" data-tip-t="The &quot;Not secure&quot; warning is expected: the connection is encrypted, but the certificate was made by the camera and the device does not know it. To remove it on Windows, download the certificate with the arrow and run once in PowerShell (only for your user): Import-Certificate -FilePath $HOME\Downloads\xiaofang-free.crt -CertStoreLocation Cert:\CurrentUser\Root. On iPhone, open the downloaded certificate, install the profile in Settings and turn on trust in General, About, Certificate Trust Settings. If the camera address changes, download and install it again.">i</button></span><a class="mini" href="cgi-bin/api?cert" download="xiaofang-free.crt" data-tip-t="Download the certificate"><svg class="i"><use href="#i-save"/></svg></a></div>
+        <div class="row"><span class="lbl with-info"><span data-t="Update"></span><button class="info" type="button" data-tip-t="Choose the xiaofang.tar of the new version. The camera restarts.">i</button></span><label class="btn quiet file-btn" id="update-fw"><input type="file" id="upload-file" accept=".tar,application/x-tar"><span data-t="Choose file"></span></label></div>
       </div>
-      <div class="painel">
-        <div class="cab"><h2 data-t="Log"></h2><button class="mini" id="log-bt" data-dica-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
+      <div class="panel">
+        <div class="phead"><h2 data-t="Log"></h2><button class="mini" id="log-bt" data-tip-t="Refresh" type="button"><svg class="i"><use href="#i-refresh"/></svg></button></div>
         <pre class="log" id="log"></pre>
       </div>
-      <div class="painel sobre">
+      <div class="panel about">
         <img class="logo-sobre" src="logo.svg" alt="">
         <strong>xiaofang-free</strong>
-        <span class="fraco" id="sobre-cam"></span>
-        <span class="fraco">© 2026 Eris Fernandes. <span data-t="MIT license"></span></span>
+        <span class="muted" id="about-cam"></span>
+        <span class="muted">© 2026 Eris Fernandes. <span data-t="MIT license"></span></span>
         <a href="https://github.com/erisfernandes" target="_blank" rel="noopener">github.com/erisfernandes</a>
       </div>
     </section>
   </main>
 </div>
-<div class="status" id="aviso" role="status" aria-live="polite"></div>
-<dialog id="atualizando" class="atualizando"><img src="logo.svg" alt=""><strong id="atu-txt"></strong><div class="progresso" id="atu-barra"><span></span></div><span class="fraco" id="atu-pct"></span><span class="atu-msg" id="atu-msg"></span><button class="botao calmo" id="atu-fechar" type="button" data-t="Close" hidden></button></dialog>
-<dialog id="modal-senha"><form class="modal" id="form-senha">
+<div class="status" id="notice" role="status" aria-live="polite"></div>
+<dialog id="updating" class="updating"><img src="logo.svg" alt=""><strong id="upd-txt"></strong><div class="progress" id="upd-bar"><span></span></div><span class="muted" id="upd-pct"></span><span class="upd-msg" id="upd-msg"></span><button class="btn quiet" id="upd-close" type="button" data-t="Close" hidden></button></dialog>
+<dialog id="modal-passwd"><form class="modal" id="form-passwd">
   <h2 data-t="Change password"></h2>
-  <label><span data-t="Current password"></span><input class="campo" id="s-atual" type="password" required autocomplete="current-password" maxlength="64"></label>
-  <label><span data-t="New password"></span><input class="campo" id="s-nova" type="password" required maxlength="64" autocomplete="new-password"></label>
-  <label><span data-t="Repeat the password"></span><input class="campo" id="s-nova2" type="password" required maxlength="64" autocomplete="new-password"></label>
-  <div class="fim"><button class="botao calmo" id="senha-cancelar" type="button" data-t="Cancel"></button><button class="botao" data-t="Save"></button></div>
+  <label><span data-t="Current password"></span><input class="field" id="s-current" type="password" required autocomplete="current-password" maxlength="64"></label>
+  <label><span data-t="New password"></span><input class="field" id="s-new" type="password" required maxlength="64" autocomplete="new-password"></label>
+  <label><span data-t="Repeat the password"></span><input class="field" id="s-new2" type="password" required maxlength="64" autocomplete="new-password"></label>
+  <div class="end"><button class="btn quiet" id="passwd-cancel" type="button" data-t="Cancel"></button><button class="btn" data-t="Save"></button></div>
 </form></dialog>
-<dialog id="modal-usuario"><form class="modal" id="form-usuario">
+<dialog id="modal-user"><form class="modal" id="form-user">
   <h2 data-t="Change user"></h2>
-  <label><span data-t="Current password"></span><input class="campo" id="u-senha" type="password" required autocomplete="current-password" maxlength="64"></label>
-  <div class="fim"><button class="botao calmo" id="usuario-cancelar" type="button" data-t="Cancel"></button><button class="botao" data-t="Save"></button></div>
+  <label><span data-t="Current password"></span><input class="field" id="u-passwd" type="password" required autocomplete="current-password" maxlength="64"></label>
+  <div class="end"><button class="btn quiet" id="user-cancel" type="button" data-t="Cancel"></button><button class="btn" data-t="Save"></button></div>
 </form></dialog>
 <dialog id="modal-ssh"><form class="modal" id="form-ssh">
-  <h2 id="ssh-titulo"></h2>
-  <label><span data-t="New password"></span><input class="campo" id="ssh-pass" type="password" required maxlength="64" autocomplete="new-password"></label>
-  <label><span data-t="Repeat the password"></span><input class="campo" id="ssh-pass2" type="password" required maxlength="64" autocomplete="new-password"></label>
-  <div class="fim"><button class="botao calmo" id="ssh-cancelar" type="button" data-t="Cancel"></button><button class="botao" id="ssh-ok"></button></div>
+  <h2 id="ssh-title"></h2>
+  <label><span data-t="New password"></span><input class="field" id="ssh-pass" type="password" required maxlength="64" autocomplete="new-password"></label>
+  <label><span data-t="Repeat the password"></span><input class="field" id="ssh-pass2" type="password" required maxlength="64" autocomplete="new-password"></label>
+  <div class="end"><button class="btn quiet" id="ssh-cancel" type="button" data-t="Cancel"></button><button class="btn" id="ssh-ok"></button></div>
 </form></dialog>
-<dialog id="confirma"><p id="confirma-txt"></p><div class="fim"><button class="botao calmo" value="nao" data-t="Cancel" type="button"></button><button class="botao" value="sim" data-t="Confirm" type="button"></button></div></dialog>
+<dialog id="confirm-dlg"><p id="confirm-txt"></p><div class="end"><button class="btn quiet" value="nao" data-t="Cancel" type="button"></button><button class="btn" value="yes" data-t="Confirm" type="button"></button></div></dialog>
 </body>
 </html>

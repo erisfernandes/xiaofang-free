@@ -5,7 +5,11 @@ XF=$(cd "$(dirname "$0")" && pwd)
 CONF=$XF/config.txt
 RUN=/tmp/xf
 mkdir -p $RUN
-get() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | tr -d '\r' | head -n 1; }
+CR=$(printf '\r')
+get() { # the shell's own read: each sed, tr or head costs about 60 ms on this camera
+  [ -f "$CONF" ] || return 0
+  while IFS= read -r l || [ -n "$l" ]; do case $l in "$1="*) l=${l#*=}; printf '%s\n' "${l%"$CR"}"; return ;; esac; done < "$CONF"
+}
 log() { echo "$(TZ=UTC0 date '+%Y-%m-%d %H:%M:%S') $*" >> $RUN/log; }
 stop() { for p in $(pidof "$1"); do kill $p; done; }
 px=$(get PROXY); [ -n "$px" ] && { case $px in http*) ;; *) px=http://$px ;; esac; export http_proxy=$px https_proxy=$px; }
@@ -106,15 +110,21 @@ ssh() { # dropbear (MIT) on port 22, user root, password set on the page; off by
   pidof dropbearmulti >/dev/null && log "ssh on port 22" || log "ssh did not start"
 }
 
-web() { # boa from the stock firmware with our page. This boa only reads /tmp/boa.conf, so ours replaces the stock one.
-  port=${1:-80}
+web() { # boa from the stock firmware with our page, only on 127.0.0.1:8080; tlsd serves it as HTTPS (443, 80 redirects).
+  # This boa only reads /tmp/boa.conf, so ours replaces the stock one.
+  port=${1:-8080}
+  listen="#Listen"; [ "$port" = 8080 ] && listen="Listen 127.0.0.1"   # 8080 is behind tlsd; 80 (fallback) is for everyone
   stop boa; sleep 1; for p in $(pidof boa); do kill -9 $p; done   # the stock boa ignores TERM
   sed -e "s|^Port .*|Port $port|" -e "s|^User .*|User root|" -e "s|^Group .*|Group root|" \
       -e "s|^DocumentRoot .*|DocumentRoot $XF/www|" -e "s|^ScriptAlias .*|ScriptAlias /cgi-bin/ $XF/www/cgi-bin/|" \
-      -e "s|^ErrorLog .*|ErrorLog $RUN/boa-error.log|" -e "s|^AccessLog .*|# AccessLog|" \
+      -e "s|^ErrorLog .*|ErrorLog $RUN/boa-error.log|" -e "s|^AccessLog .*|# AccessLog|" -e "s|^#*Listen .*|$listen|" \
       /usr/boa/boa.conf > /tmp/boa.conf.new && mv /tmp/boa.conf.new /tmp/boa.conf
   ( /usr/boa/boa -c /tmp </dev/null >>$RUN/log 2>&1 & )
   log "web on port $port"
+  [ "$port" = 8080 ] || return 0
+  stop tlsd; ( $XF/bin/tlsd $XF/tls xiaofang-free 8080 </dev/null >>$RUN/log 2>&1 & )
+  # no HTTPS after 60 s (key not written, binary missing): boa on plain port 80 for everyone, so nobody is locked out
+  ( sleep 60; grep -q ':01BB 00000000:0000 0A' /proc/net/tcp || { log "no https: page on port 80"; web 80; } ) &
 }
 
 case "$1" in
