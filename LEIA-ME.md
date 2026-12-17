@@ -44,8 +44,11 @@ Firmware livre para a câmera XiaoFang de primeira geração. Roda do cartão de
 
 8. **Ache o endereço da câmera:** depois do azul fixo, ela grava o `endereco.txt` na raiz do cartão. Tire a câmera
    da tomada, leia o arquivo no computador e ponha o cartão de volta. Ou veja na lista de aparelhos do roteador.
-   Abra `https://<endereço>` no navegador. Na primeira vez ele avisa "Não seguro": a conexão é cifrada, mas o certificado é da própria câmera. Aceite em Avançado, ou instale o certificado (Sistema, Certificado HTTPS) para o aviso sumir.
+   Abra `http://<endereço>` no navegador.
 9. **No primeiro acesso, crie o usuário e a senha.** Eles abrem a página e o vídeo.
+   Com a senha criada, a câmera oferece o **HTTPS**, que cifra a conexão. Na primeira vez o navegador avisa "Não seguro", porque o
+   certificado é da própria câmera: escolha Avançado e continue, ou instale o certificado (Sistema, Certificado HTTPS).
+   Sem HTTPS, quem estiver na mesma rede pode ler o que passa. Dá para trocar depois em **Sistema**, **HTTPS**.
 
 ## Atualizar
 

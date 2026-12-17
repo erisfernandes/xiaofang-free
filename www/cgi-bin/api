@@ -56,14 +56,14 @@ valid_in() { # $1 file, $2 clock now: the token's expiry is ahead (shell builtin
   while read k e; do [ "$k" = "$tok" ] && { case $e in ''|*[!0-9]*) return 1 ;; esac; [ "$e" -gt "$2" ]; return; }; done < "$1"
   return 1
 }
-session() {
-  tok=; o=$IFS; IFS=';'
-  for c in $HTTP_COOKIE; do c=${c# }; case $c in xf=*) [ -n "$tok" ] || tok=${c#xf=} ;; esac; done
-  IFS=$o
-  case $tok in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;; *) return 1 ;; esac
-  [ ${#tok} = 32 ] && case $tok in *[!0-9a-f]*) return 1 ;; esac || return 1
-  read u _ < /proc/uptime
-  valid_in $RUN/sessions "${u%%.*}" || valid_in $XF/sessions "$(now)"
+session() { # xf: HTTPS, xfh: plain HTTP. Both may come, one of them old: any valid one will do
+  read u _ < /proc/uptime; u=${u%%.*}; o=$IFS; IFS=';'; set -f; set -- $HTTP_COOKIE; set +f; IFS=$o
+  for c; do
+    c=${c# }; case $c in xf=*|xfh=*) tok=${c#*=} ;; *) continue ;; esac
+    case $tok in *[!0-9a-f]*) continue ;; esac; [ ${#tok} = 32 ] || continue
+    valid_in $RUN/sessions "$u" || valid_in $XF/sessions "$(now)" && return 0
+  done
+  return 1
 }
 start_session() {
   tok=$(rnd); [ ${#tok} = 32 ] || out "500 Internal Server Error" "{\"error\":\"random\"}"
@@ -71,7 +71,9 @@ start_session() {
   else f=$RUN/sessions; t=$(up); life=43200; age=; fi
   { [ -f $f ] && while read k e; do case $e in ''|*[!0-9]*) continue ;; esac; [ "$e" -gt "$t" ] && echo "$k $e"; done < $f; echo "$tok $((t + life))"; } | tail -n 8 > $f.new
   mv $f.new $f; chmod 600 $f
-  COOKIE="Set-Cookie: xf=$tok; Path=/$age; HttpOnly; Secure; SameSite=Strict\r\n"
+  # over plain HTTP the cookie needs another name: a browser refuses to replace a Secure one left by an earlier HTTPS visit
+  if [ "$(field https)" = 0 ]; then c=xfh sec=; else c=xf sec=" Secure;"; fi
+  COOKIE="Set-Cookie: $c=$tok; Path=/$age; HttpOnly;$sec SameSite=Strict\r\n"
 }
 deny() { sleep 1; out "401 Unauthorized" "{\"auth\":false,\"setup\":$( [ -n "$(get HA1)" ] && echo false || echo true ),\"nonce\":\"$(new_nonce)\"$1}"; }
 
@@ -116,7 +118,7 @@ state_json() {
   sp=false; [ -n "$sh_" ] && sp=true
   read ir 2>/dev/null < $RUN/ir; read led 2>/dev/null < $RUN/led; read mdl 2>/dev/null < $RUN/md_last
   set -- x "$c_total" "$c_used"
-  printf '{"auth":true,"version":"1.4.4","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"kernel":"%s","mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
+  printf '{"auth":true,"version":"1.4.5","user":"%s","name":"%s","video":%s,"ir":"%s","led":"%s","ip":"%s","ssid":"%s","signal":"%s","time":"%s","uptime":%s,"card_total":%s,"card_used":%s,"kernel":"%s","mem_total":%s,"mem_used":%s,"md_last":"%s","ssh_pass":%s,"model":"%s","stock":"%s","cfg":{' \
     "$u" "$hn" $video "$ir" "$led" "$ip" "$ssid" "${sig:-}" \
     "$(TZ=UTC0 date '+%Y-%m-%d %H:%M')" "${up:-0}" "${2:-0}" "${3:-0}" "$kern" "${mt:-0}" "$mu" "$mdl" "$sp" \
     "$model" "$stock"
@@ -140,7 +142,7 @@ state_json() {
   done
   printf '}}'
 }
-CFG_KEYS="IR_MODE LED_MODE LOW BRIGHTNESS CONTRAST SATURATION SHARPNESS MIRROR FLIP OSD TZ NTP WIFI_SSID HOSTNAME SSH NET_MODE NET_IP NET_MASK NET_GW NET_DNS PROXY MD MD_LEVEL MD_URL MD_HA REC REC_Q REC_FROM REC_TO REC_DAYS REC_FREE MIC"
+CFG_KEYS="IR_MODE LED_MODE LOW BRIGHTNESS CONTRAST SATURATION SHARPNESS MIRROR FLIP OSD TZ NTP WIFI_SSID HOSTNAME SSH HTTPS NET_MODE NET_IP NET_MASK NET_GW NET_DNS PROXY MD MD_LEVEL MD_URL MD_HA REC REC_Q REC_FROM REC_TO REC_DAYS REC_FREE MIC"
 
 # ---------- validation of one setting ----------
 valid() { # valid KEY VALUE
@@ -158,7 +160,7 @@ valid() { # valid KEY VALUE
     WIFI_SSID) ok "$2" '^[^"\\]{1,32}$' ;;
     WIFI_PASS) ok "$2" '^[^"\\]{8,63}$' ;;
     HOSTNAME) ok "$2" '^[A-Za-z0-9-]{1,32}$' ;;
-    SSH) ok "$2" '^[01]$' ;;
+    SSH|HTTPS) ok "$2" '^[01]$' ;;
     SSH_HASH) ok "$2" '^\$1\$[./0-9A-Za-z]{1,8}\$[./0-9A-Za-z]{22}$' ;;   # MD5 crypt made by the page
     NET_MODE) ok "$2" '^(dhcp|manual)$' ;;
     NET_IP|NET_MASK) ip4 "$2" ;;
@@ -188,7 +190,7 @@ case "$ACT" in
     [ -z "$(get HA1)" ] || deny
     u=$(field user); h=$(field ha1)
     ok "$u" '^[A-Za-z0-9._-]{1,32}$' && ok "$h" '^[0-9a-f]{32}$' || fail "Invalid value."
-    put USER "$u"; put HA1 "$h"
+    put HTTPS "$( [ "$(field https)" = 0 ] && echo 0 || echo 1)"; put USER "$u"; put HA1 "$h"
     $XF/start.sh video >/dev/null 2>&1 &
     start_session; out "200 OK" '{"ok":true}' "$COOKIE" ;;
   login)
@@ -197,7 +199,7 @@ case "$ACT" in
     start_session; out "200 OK" '{"ok":true}' "$COOKIE" ;;
   logout)
     session && for f in $RUN/sessions $XF/sessions; do [ -f $f ] && sed -i "/^$tok /d" $f; done
-    out "200 OK" '{"ok":true}' "Set-Cookie: xf=; Path=/; Max-Age=0\r\n" ;;
+    out "200 OK" '{"ok":true}' "Set-Cookie: xf=; Path=/; Max-Age=0\r\nSet-Cookie: xfh=; Path=/; Max-Age=0\r\n" ;;
 esac
 
 session || deny

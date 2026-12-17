@@ -110,7 +110,7 @@ ssh() { # dropbear (MIT) on port 22, user root, password set on the page; off by
   pidof dropbearmulti >/dev/null && log "ssh on port 22" || log "ssh did not start"
 }
 
-web() { # boa from the stock firmware with our page, only on 127.0.0.1:8080; tlsd serves it as HTTPS (443, 80 redirects).
+web() { # boa from the stock firmware with our page, only on 127.0.0.1:8080; tlsd serves it as HTTPS (443) and, when the owner chose no HTTPS, as it is (80).
   # This boa only reads /tmp/boa.conf, so ours replaces the stock one.
   port=${1:-8080}
   listen="#Listen"; [ "$port" = 8080 ] && listen="Listen 127.0.0.1"   # 8080 is behind tlsd; 80 (fallback) is for everyone
@@ -118,11 +118,13 @@ web() { # boa from the stock firmware with our page, only on 127.0.0.1:8080; tls
   sed -e "s|^Port .*|Port $port|" -e "s|^User .*|User root|" -e "s|^Group .*|Group root|" \
       -e "s|^DocumentRoot .*|DocumentRoot $XF/www|" -e "s|^ScriptAlias .*|ScriptAlias /cgi-bin/ $XF/www/cgi-bin/|" \
       -e "s|^ErrorLog .*|ErrorLog $RUN/boa-error.log|" -e "s|^AccessLog .*|# AccessLog|" -e "s|^#*Listen .*|$listen|" \
-      /usr/boa/boa.conf > /tmp/boa.conf.new && mv /tmp/boa.conf.new /tmp/boa.conf
+      /usr/boa/boa.conf > /tmp/boa.conf.new &&
+    printf '\nSinglePostLimit 4194304\n' >> /tmp/boa.conf.new &&   # boa refuses more than 1 MB otherwise, and the update package is bigger (17/12/2026)
+    mv /tmp/boa.conf.new /tmp/boa.conf
   ( /usr/boa/boa -c /tmp </dev/null >>$RUN/log 2>&1 & )
   log "web on port $port"
   [ "$port" = 8080 ] || return 0
-  stop tlsd; ( $XF/bin/tlsd $XF/tls xiaofang-free 8080 </dev/null >>$RUN/log 2>&1 & )
+  stop tlsd; ( $XF/bin/tlsd $XF/tls xiaofang-free 8080 $XF/config.txt </dev/null >>$RUN/log 2>&1 & )
   # no HTTPS after 60 s (key not written, binary missing): boa on plain port 80 for everyone, so nobody is locked out
   ( sleep 60; grep -q ':01BB 00000000:0000 0A' /proc/net/tcp || { log "no https: page on port 80"; web 80; } ) &
 }

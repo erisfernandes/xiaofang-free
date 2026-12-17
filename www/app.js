@@ -2,7 +2,7 @@
 /* xiaofang-free settings page. Talks to cgi-bin/api. The password never travels in clear:
    the page sends md5(user:xiaofang-free:password) once when it is set, and a one-time proof to sign in. */
 
-const VERSION = '1.4.4';
+const VERSION = '1.4.5';
 // a page kept by the browser from an older version with this newer code: fetch the page again, once (13/12/2026)
 if (document.querySelector('meta[name="xf-v"]')?.content !== '?v=' + VERSION && location.search !== '?v=' + VERSION) location.replace('?v=' + VERSION);
 const REALM = 'xiaofang-free';
@@ -64,6 +64,8 @@ const PT = {
   'Change password': 'Trocar a senha', 'The same user and password open this page and the video (RTSP).': 'O mesmo usuário e senha abrem esta página e o vídeo (RTSP).',
   'Restart the video': 'Reiniciar o vídeo', 'Restart the camera': 'Reiniciar a câmera', 'Restart': 'Reiniciar', 'Log': 'Registro',
   'Cancel': 'Cancelar', 'Confirm': 'Confirmar', 'Running': 'Rodando', 'Stopped': 'Parado', 'Day': 'Dia', 'Night': 'Noite',
+  'HTTPS': 'HTTPS', 'Use HTTPS': 'Usar HTTPS', 'Continue without HTTPS': 'Continuar sem HTTPS',
+  'Protect the connection with HTTPS? The first time, the browser shows "Not secure", because the certificate is the camera\'s own: choose Advanced and continue.': 'Proteger a conexão com HTTPS? Na primeira vez, o navegador mostra "Não seguro", porque o certificado é da própria câmera: escolha Avançado e continue.',
   'Not connected': 'Sem conexão', 'Saved.': 'Salvo.', 'HTTPS certificate': 'Certificado HTTPS', 'Download the certificate': 'Baixar o certificado', "The \"Not secure\" warning is expected: the connection is encrypted, but the certificate was made by the camera and the device does not know it. To remove it on Windows, download the certificate with the arrow and run once in PowerShell (only for your user): Import-Certificate -FilePath $HOME\\Downloads\\xiaofang-free.crt -CertStoreLocation Cert:\\CurrentUser\\Root. On iPhone, open the downloaded certificate, install the profile in Settings and turn on trust in General, About, Certificate Trust Settings. If the camera address changes, download and install it again.": "O aviso de \"Não seguro\" é esperado: a conexão é cifrada, mas o certificado foi feito pela câmera e o aparelho não o conhece. Para tirar o aviso no Windows, baixe o certificado pela seta e rode uma vez no PowerShell (vale só para o seu usuário): Import-Certificate -FilePath $HOME\\Downloads\\xiaofang-free.crt -CertStoreLocation Cert:\\CurrentUser\\Root. No iPhone, abra o certificado baixado, instale o perfil em Ajustes e ligue a confiança em Geral, Sobre, Confiança nos Certificados. Se o endereço da câmera mudar, baixe e instale de novo.", 'Saving...': 'Salvando...', 'Wrong user or password.': 'Usuário ou senha errados.',
   'The passwords are different.': 'As senhas são diferentes.',
   'The camera did not answer.': 'A câmera não respondeu.', 'Password changed.': 'Senha trocada.', 'Copied.': 'Copiado.', 'Copy': 'Copiar',
@@ -157,6 +159,8 @@ const noQuotes = s => !/["\\\n\r]/.test(s);
 
 // ---------- sign in / first access ----------
 let camState = {}, nonce = '';
+const SECURE = location.protocol === 'https:';
+const goTo = https => { location.href = (https ? 'https://' : 'http://') + location.hostname + '/'; };
 function hideSplash() { const s = $('splash'); if (s && !s.classList.contains('leaving')) { s.classList.add('leaving'); setTimeout(() => s.remove(), 400); } }
 function showSignin(j) {
   hideSplash();
@@ -169,8 +173,15 @@ function showSignin(j) {
   $('e-bt').textContent = t(create ? 'Create' : 'Sign in');
   $('e-pass2-l').hidden = !create; $('e-pass2').required = create;
   $('e-pass').autocomplete = create ? 'new-password' : 'current-password';
-  $('e-user').focus();
+  askHttps(false); $('e-user').focus();
 }
+// a new camera opens on plain HTTP, with no browser warning; HTTPS is offered right after the password is created
+function askHttps(yes) {
+  $('form-signin').classList.toggle('asking', yes); $('https-ask').hidden = !yes;
+  if (yes) { $('signin-msg').hidden = false; $('signin-msg').textContent = t('Protect the connection with HTTPS? The first time, the browser shows "Not secure", because the certificate is the camera\'s own: choose Advanced and continue.'); $('https-yes').focus(); }
+}
+$('https-yes').onclick = () => api('set', { HTTPS: 1 }).then(() => goTo(true), e => { $('signin-msg').textContent = e.message; });
+$('https-no').onclick = () => load();
 $('form-signin').onsubmit = async ev => {
   ev.preventDefault();
   const u = $('e-user').value.trim(), p = $('e-pass').value, err = $('e-error');
@@ -181,8 +192,9 @@ $('form-signin').onsubmit = async ev => {
   try {
     if ($('signin').dataset.create) {
       if (p !== $('e-pass2').value) { err.textContent = t('The passwords are different.'); return; }
-      await api('setup', { user: u, ha1, keep: $('e-remember').checked ? 1 : 0 });
-    } else await api('login', { user: u, proof: md5(ha1 + ':' + nonce), keep: $('e-remember').checked ? 1 : 0 });
+      await api('setup', { user: u, ha1, keep: $('e-remember').checked ? 1 : 0, https: SECURE ? 1 : 0 });
+      if (!SECURE) { $('e-pass').value = $('e-pass2').value = ''; askHttps(true); return; }
+    } else await api('login', { user: u, proof: md5(ha1 + ':' + nonce), keep: $('e-remember').checked ? 1 : 0, https: SECURE ? 1 : 0 });
     $('e-pass').value = $('e-pass2').value = '';
     await load();
   } catch (e) {
@@ -234,12 +246,12 @@ function render(j) {
     c.className = 'access'; s.textContent = t(label) + ' - ' + res; code.textContent = url;
     b.className = 'mini'; b.type = 'button'; b.dataset.tip = t('Copy'); b.setAttribute('aria-label', t('Copy'));
     b.innerHTML = '<svg class="i"><use href="#i-copy"/></svg>';
-    b.onclick = () => navigator.clipboard.writeText(url).then(() => notice(t('Copied.')), () => notice(url));
+    b.onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => notice(t('Copied.')), () => notice(url));
     c.append(s, code, b); box.append(c);
   });
   // settings
   document.querySelectorAll('.slider').forEach(f => { f.value = j.cfg[f.dataset.k] ?? f.max / 2; paint(f); });
-  document.querySelectorAll('.switch-ctl').forEach(c => c.setAttribute('aria-checked', (j.cfg[c.dataset.k] ?? (c.dataset.k === 'OSD' ? '1' : '0')) === '1'));
+  document.querySelectorAll('.switch-ctl').forEach(c => c.setAttribute('aria-checked', (j.cfg[c.dataset.k] ?? ({ OSD: '1', HTTPS: SECURE ? '1' : '0' }[c.dataset.k] || '0')) === '1'));
   document.querySelectorAll('select[data-k]').forEach(s => { s.value = j.cfg[s.dataset.k] || s.options[0].value; });
   $('w-ssid').value = j.cfg.WIFI_SSID || ''; $('w-name').value = j.cfg.HOSTNAME || '';
   const tz = j.cfg.TZ || 'UTC0';   // a zone written by hand in config.txt still shows
@@ -280,6 +292,7 @@ document.querySelectorAll('.switch-ctl').forEach(c => c.onclick = () => {
   const v = c.getAttribute('aria-checked') === 'true' ? '0' : '1';
   if (c.dataset.k === 'SSH' && v === '1' && !camState.ssh_pass) { sshPasswd(true); return; }   // first time: create the password, then it turns on
   c.setAttribute('aria-checked', v === '1');
+  if (c.dataset.k === 'HTTPS') { saving(); api('set', { HTTPS: v }).then(() => goTo(v === '1'), e => { fail(e); load(); }); return; }   // the page moves to the other address
   save(c.dataset.k === 'MD' ? { MD: v, MD_LANG: DIC === PT ? 'pt' : 'en' } : { [c.dataset.k]: v });   // the notice goes out in the page's language
 });
 document.querySelectorAll('select[data-k]:not([data-pair])').forEach(s => s.onchange = () => save({ [s.dataset.k]: s.value }));

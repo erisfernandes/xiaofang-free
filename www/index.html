@@ -49,6 +49,7 @@
       <span class="cam-model">xiaofang-free</span>
     </div>
     <p class="muted" id="signin-msg" data-t="Sign in to the camera."></p>
+    <div class="ask" id="https-ask" hidden><button class="btn" id="https-yes" type="button" data-t="Use HTTPS"></button><button class="btn quiet" id="https-no" type="button" data-t="Continue without HTTPS"></button></div>
     <label><span data-t="User"></span><input class="field" id="e-user" autocomplete="username" required maxlength="32"></label>
     <label><span data-t="Password"></span><input class="field" id="e-pass" type="password" autocomplete="current-password" required maxlength="64"></label>
     <label id="e-pass2-l" hidden><span data-t="Repeat the password"></span><input class="field" id="e-pass2" type="password" autocomplete="new-password" maxlength="64"></label>
@@ -238,6 +239,7 @@
         <div class="row"><span class="lbl" data-t="Version"></span><span class="val" id="about-ver"></span></div>
         <div class="row"><span class="lbl" data-t="Kernel"></span><span class="val" id="s-kernel"></span></div>
         <div class="row"><span class="lbl" data-t="Memory"></span><span class="val" id="s-mem"></span></div>
+        <div class="row"><span class="lbl" data-t="HTTPS"></span><button class="switch-ctl" role="switch" data-k="HTTPS" type="button"></button></div>
         <div class="row"><span class="lbl with-info"><span data-t="HTTPS certificate"></span><button class="info" type="button" data-tip-t="The &quot;Not secure&quot; warning is expected: the connection is encrypted, but the certificate was made by the camera and the device does not know it. To remove it on Windows, download the certificate with the arrow and run once in PowerShell (only for your user): Import-Certificate -FilePath $HOME\Downloads\xiaofang-free.crt -CertStoreLocation Cert:\CurrentUser\Root. On iPhone, open the downloaded certificate, install the profile in Settings and turn on trust in General, About, Certificate Trust Settings. If the camera address changes, download and install it again.">i</button></span><a class="mini" href="cgi-bin/api?cert" download="xiaofang-free.crt" data-tip-t="Download the certificate"><svg class="i"><use href="#i-save"/></svg></a></div>
         <div class="row"><span class="lbl with-info"><span data-t="Update"></span><button class="info" type="button" data-tip-t="Choose the xiaofang.tar of the new version. The camera restarts.">i</button></span><label class="btn quiet file-btn" id="update-fw"><input type="file" id="upload-file" accept=".tar,application/x-tar"><span data-t="Choose file"></span></label></div>
       </div>

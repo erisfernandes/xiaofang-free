@@ -160,6 +160,8 @@ select.field, input[type=date].field { color-scheme:dark; cursor:pointer; }
 .form { width:min(var(--form-w),100%); padding:var(--e7); display:grid; gap:var(--e4); background:var(--sup); border:var(--border-w) solid var(--row); border-radius:var(--r2); }
 .form .brand { display:grid; justify-items:center; gap:var(--e2); }
 .form p { margin:0; text-align:center; }
+.form .ask { display:grid; gap:var(--e3); } .form .ask[hidden] { display:none; }
+.form.asking > label, .form.asking > .err, .form.asking > .btn { display:none; }
 
 /* dialog and notice */
 dialog { background:var(--sup); color:var(--t1); border:var(--border-w) solid var(--row); border-radius:var(--r2); padding:var(--e5); width:min(var(--dialog-w),calc(100% - 2 * var(--e4))); }

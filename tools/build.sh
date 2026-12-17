@@ -33,7 +33,16 @@ sed -i "s/?v=dev/?v=$V/g" $P/www/index.html   # new file names per version, so b
 chmod +x $W/card/snx_autorun.sh $P/bin/* $P/*.sh $P/www/cgi-bin/api
 
 D=$X/dist; mkdir -p $D; rm -f $D/xiaofang-free-$V.*
-tar -C $W/card -cf $D/xiaofang-free-$V.tar snx_autorun.sh xiaofang   # update: no wifi.txt
+# update: no wifi.txt. The page of 1.4.4 and older refuses more than 1 MB, so the programs that have not changed since 1.4.4 stay
+# out (the camera keeps its own). shortcut: holds only while these three are the same; after that, ship them and update in two steps.
+(cd $P/bin && sha256sum -c --quiet <<'SUM'
+feb0f129d8bdf7218ffb1d0e402618b4f5b07ccf5f9e95a0683b39ea6680db57  dropbearmulti
+ab4448f308a2d0dc7fa5708f9be8eec3d52d62119b919562ee176e8129f223df  settz
+dbc346379ae11637c37883ca558e8f3a3c702486cb52c387c5004734d4ee9172  video
+SUM
+) || { echo "a program left out of the update package has changed"; exit 1; }
+tar -C $W/card --exclude=dropbearmulti --exclude=settz --exclude=bin/video -cf $D/xiaofang-free-$V.tar snx_autorun.sh xiaofang
+[ $(stat -c %s $D/xiaofang-free-$V.tar) -le 1048576 ] || { echo "update package over 1 MB: 1.4.4 refuses it"; exit 1; }
 (cd $W/card && python3 - "$D/xiaofang-free-$V.zip" <<'PY'
 import os, sys, zipfile
 with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:

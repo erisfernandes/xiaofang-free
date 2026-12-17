@@ -44,8 +44,12 @@ Free firmware for the first-generation XiaoFang camera. It runs from the memory 
 
 8. **Find the camera's address:** after steady blue, it writes `endereco.txt` to the root of the card. Unplug the
    camera, read the file on the computer and put the card back. Or look at the router's device list.
-   Open `https://<address>` in the browser. The first time it warns "Not secure": the connection is encrypted, but the certificate is the camera's own. Accept it under Advanced, or install the certificate (System, HTTPS certificate) so the warning goes away.
+   Open `http://<address>` in the browser.
 9. **On first access, create the user and password.** They open the page and the video.
+   Once the password exists, the camera offers **HTTPS**, which encrypts the connection. The first time, the browser warns
+   "Not secure", because the certificate is the camera's own: choose Advanced and continue, or install the certificate
+   (System, HTTPS certificate). Without HTTPS, anyone on the same network can read what goes by. You can change it later in
+   **System**, **HTTPS**.
 
 ## Update
 

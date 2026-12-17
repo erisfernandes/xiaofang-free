@@ -1,8 +1,9 @@
 /* tlsd: HTTPS for the camera page. Port 443 decrypts and passes the bytes to busybox httpd on 127.0.0.1:8080;
- * port 80 only answers "moved to https://". Each client gets its own process.
+ * port 80 sends to https://, or serves the page itself while the camera has no account yet or its owner chose no HTTPS
+ * (HTTPS=0 in the settings file), so a new camera opens without a browser warning. Each client gets its own process.
  * Key and certificate in the folder given (on the xiaofang, the card: nothing is written to the camera), made at the first start:
  * self-signed P-256, so the browser asks once per device to trust it.
- * Usage: tlsd [key dir] [name] [page port]   (start.sh: tlsd $XF/tls xiaofang-free 8080). Built with mbedTLS 3.6.2 (Apache-2.0) by tools/build.sh */
+ * Usage: tlsd [key dir] [name] [page port] [settings file]   (start.sh: tlsd $XF/tls xiaofang-free 8080). Built with mbedTLS 3.6.2 (Apache-2.0) by tools/build.sh */
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
@@ -29,6 +30,7 @@ static mbedtls_ctr_drbg_context rng;
 static mbedtls_pk_context key;
 static mbedtls_x509_crt crt;
 static mbedtls_ssl_config conf;
+static const char *CONF;   /* config.txt; none: port 80 always sends to https */
 static int BACKEND = 8080;   /* the page, plain HTTP on 127.0.0.1 */
 
 static int listen_on(int port) {
@@ -92,6 +94,34 @@ static int send_all(int fd, const unsigned char *p, int n) {
   return 0;
 }
 
+static int backend(void) {
+  int up = socket(AF_INET, SOCK_STREAM, 0);
+  struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(BACKEND), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
+  return up >= 0 && !connect(up, (struct sockaddr *)&a, sizeof a) ? up : -1;
+}
+
+/* port 80 serves the page: chosen so, or no account yet. A camera from before this choice has an account: https */
+static int plain(void) {
+  FILE *f = CONF ? fopen(CONF, "r") : 0; char l[512]; int account = 0, https = -1;
+  if (!CONF) return 0;
+  if (!f) return errno == ENOENT;
+  while (fgets(l, sizeof l, f)) {
+    if (!strncmp(l, "HA1=", 4) && l[4] > ' ') account = 1;
+    if (https < 0 && !strncmp(l, "HTTPS=", 6)) https = l[6] != '0';
+  }
+  fclose(f); return https < 0 ? !account : !https;
+}
+
+static void serve_plain(int c) {
+  static unsigned char b[16384]; int up = backend(); if (up < 0) return;
+  struct pollfd p[2] = { { c, POLLIN, 0 }, { up, POLLIN, 0 } };
+  while (poll(p, 2, 120000) > 0)
+    for (int i = 0; i < 2; i++) if (p[i].revents) {
+      int r = recv(p[i].fd, b, sizeof b, 0);
+      if (r <= 0 || send_all(p[!i].fd, b, r)) return;
+    }
+}
+
 static void serve_tls(int c) {
   mbedtls_ssl_context ssl; mbedtls_net_context net = { c }; mbedtls_ssl_init(&ssl);
   struct timeval tv = { 20, 0 }; setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);   /* a stuck handshake ends */
@@ -100,9 +130,7 @@ static void serve_tls(int c) {
   int r; while ((r = mbedtls_ssl_handshake(&ssl)) == MBEDTLS_ERR_SSL_WANT_READ || r == MBEDTLS_ERR_SSL_WANT_WRITE) ;
   if (r) return;
   tv.tv_sec = 0; setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-  int up = socket(AF_INET, SOCK_STREAM, 0);
-  struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(BACKEND), .sin_addr.s_addr = htonl(INADDR_LOOPBACK) };
-  if (up < 0 || connect(up, (struct sockaddr *)&a, sizeof a)) return;
+  int up = backend(); if (up < 0) return;
   static unsigned char b[16384];
   struct pollfd p[2] = { { c, POLLIN, 0 }, { up, POLLIN, 0 } };
   for (;;) {
@@ -137,7 +165,7 @@ static void serve_redirect(int c) {
   for (char *p = host; *p; p++) if (!strchr("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-[]", *p)) { host[0] = 0; break; }
   if (path[0] != '/' || strpbrk(path, "\r\n")) strcpy(path, "/");
   if (!host[0]) { struct sockaddr_in me; socklen_t l = sizeof me; getsockname(c, (struct sockaddr *)&me, &l); inet_ntop(AF_INET, &me.sin_addr, host, sizeof host); }
-  char out[1600]; int m = snprintf(out, sizeof out, "HTTP/1.0 301 Moved Permanently\r\nLocation: https://%s%s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", host, path);
+  char out[1600]; int m = snprintf(out, sizeof out, "HTTP/1.0 302 Found\r\nCache-Control: no-store\r\nLocation: https://%s%s\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", host, path);
   send_all(c, (unsigned char *)out, m);
 }
 
@@ -145,6 +173,7 @@ int main(int argc, char **argv) {
   const char *dir = argc > 1 ? argv[1] : "/mnt/data/mijia360";
   if (argc > 2) NAME = argv[2];
   if (argc > 3) BACKEND = atoi(argv[3]);
+  if (argc > 4) CONF = argv[4];
   char kf[256], cf[256], ipf[256]; snprintf(kf, sizeof kf, "%s/tls.key", dir); snprintf(cf, sizeof cf, "%s/tls.crt", dir); snprintf(ipf, sizeof ipf, "%s/tls.ip", dir);
   mkdir(dir, 0700);
   mbedtls_entropy_init(&ent); mbedtls_ctr_drbg_init(&rng); mbedtls_pk_init(&key); mbedtls_x509_crt_init(&crt); mbedtls_ssl_config_init(&conf);
@@ -171,7 +200,7 @@ int main(int argc, char **argv) {
       if (pid == 0) {
         close(s443); if (s80 >= 0) close(s80);
         mbedtls_ctr_drbg_reseed(&rng, 0, 0);   /* the child must not repeat the parent's random numbers */
-        if (i == 0) serve_tls(c); else serve_redirect(c);
+        if (i == 0) serve_tls(c); else if (plain()) serve_plain(c); else serve_redirect(c);
         _exit(0);
       }
       char ip[16]; local_ip(c, ip); close(c);
