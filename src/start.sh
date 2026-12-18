@@ -39,8 +39,8 @@ osd() { # date and time drawn on the video by the chip; the glyphs come from osd
     d=/proc/isp/osd/$n; [ -d $d ] || continue
     if [ "${on:-1}" = 1 ]; then
       printf '%s' ' 0123456789:/.' > $d/template; cat $XF/osd-font.bin > $d/font
-      echo 0x0 > $d/edg-color; echo 0xff > $d/edg-transparent   # black outline: white alone vanishes on bright scenes
-      echo 0x0 > $d/bgd-color; echo 0x0 > $d/bgd-transparent    # no band behind it, like the Mijia 360
+      echo 0x0 > $d/edg-color; echo 0xff > $d/edg-transparent   # black outline and dark band: white alone vanishes on bright scenes
+      echo 0x0 > $d/bgd-color; echo 0x80 > $d/bgd-transparent   # keep the band: without it this chip erases parts of the digits (recorded 18/12/2026)
       echo 3 > $d/size   # one step larger than the chip default (2)
       echo 1 > $d/timestamp; echo 1 > $d/enable
     else echo 0 > $d/enable; fi
