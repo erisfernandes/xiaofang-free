@@ -65,7 +65,7 @@ A página segue o idioma do navegador (português ou inglês). Para escolher, v�
 Só se a luz não sair do laranja da câmera e a página não abrir: o firmware é novo demais. **É o passo de risco:**
 se a energia cair no meio, a câmera pode não ligar mais.
 
-1. Baixe o firmware 3.0.3.56 (`firmware-3.0.3.56_upd_isa.camera.isc5.bin.extracted.7z`): https://mega.nz/file/pTASRYIZ#Jh-3UW9UTJEnebLN5MfTJof-2Q5OyvaKPqdatvk6YeM
+1. Baixe o firmware 3.0.3.56 (`firmware-3.0.3.56_upd_isa.camera.isc5.bin.extracted.7z`): https://mega.nz/file/xKIUXa7R#Jh-3UW9UTJEnebLN5MfTJof-2Q5OyvaKPqdatvk6YeM
    Confira o código antes de usar. Se for diferente, não use:
    ```
    Get-FileHash $HOME\Downloads\firmware-3.0.3.56_upd_isa.camera.isc5.bin.extracted.7z

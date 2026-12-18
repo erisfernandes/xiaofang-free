@@ -66,7 +66,7 @@ The page follows the browser's language (Portuguese or English). To choose, go t
 Only if the light never leaves the camera's orange and the page does not open: the firmware is too new. **This is the
 risky step:** if power fails in the middle, the camera may not start again.
 
-1. Download firmware 3.0.3.56 (`firmware-3.0.3.56_upd_isa.camera.isc5.bin.extracted.7z`): https://mega.nz/file/pTASRYIZ#Jh-3UW9UTJEnebLN5MfTJof-2Q5OyvaKPqdatvk6YeM
+1. Download firmware 3.0.3.56 (`firmware-3.0.3.56_upd_isa.camera.isc5.bin.extracted.7z`): https://mega.nz/file/xKIUXa7R#Jh-3UW9UTJEnebLN5MfTJof-2Q5OyvaKPqdatvk6YeM
    Check the hash before using it. If it differs, do not use it:
    ```
    Get-FileHash $HOME\Downloads\firmware-3.0.3.56_upd_isa.camera.isc5.bin.extracted.7z
