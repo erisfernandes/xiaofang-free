@@ -9,10 +9,12 @@ TEMPLATE = " 0123456789:/."   # the order the chip expects for the timestamp
 W, H = 16, 32
 
 def glyph(ch, font):
+    ch = "-" if ch == "/" else ch   # the chip writes the date with /; drawn as - it reads 2026-12-18, like the Mijia 360
     img = Image.new("1", (W, H), 0)
     d = ImageDraw.Draw(img)
-    l, t, r, b = d.textbbox((0, 0), ch, font=font, stroke_width=1)
-    d.text(((W - (r - l)) // 2 - l, (H - (b - t)) // 2 - t), ch, fill=1, font=font, stroke_width=1, stroke_fill=1)   # bold: thin strokes vanish on video
+    l, _, r, _ = d.textbbox((0, 0), ch, font=font, stroke_width=1)
+    _, t, _, b = d.textbbox((0, 0), "0", font=font, stroke_width=1)   # one line for all: centered alone, the - rose to the top
+    d.text(((W - (r - l)) // 2 - l, (H - (b - t)) // 2 - t), ch, fill=1, font=font, stroke_width=1, stroke_fill=1)   # bold: the chip shrinks the glyph and thin strokes vanish (tried 18/12/2026)
     return img
 
 def pack(img, msb):
